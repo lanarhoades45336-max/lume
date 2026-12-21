@@ -14,7 +14,7 @@ env:
   DATABASE_URL: postgresql://lume:lume@127.0.0.1:5432/lume?schema=public
   REDIS_URL: redis://127.0.0.1:6379
   STORAGE_DRIVER: fs
-  STORAGE_ROOT: ./storage
+  STORAGE_ROOT: ${{ github.workspace }}/storage
   STORAGE_PUBLIC_PREFIX: /storage
   PUBLIC_ORIGIN: http://localhost:12000
   JWT_SECRET: ci-jwt-secret-0123456789abcdef
