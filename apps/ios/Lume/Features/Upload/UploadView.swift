@@ -102,7 +102,7 @@ struct UploadView: View {
             _ = try await APIClient.shared.createPost(caption: caption, mediaIds: [session.mediaId])
             phase = "Published."
             caption = ""
-            payload = nil
+            self.payload = nil
             pickerItem = nil
         } catch {
             phase = nil
