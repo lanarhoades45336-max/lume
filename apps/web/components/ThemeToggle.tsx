@@ -30,11 +30,14 @@ export function ThemeToggle() {
       className="theme-toggle"
       data-theme-toggle
       onClick={toggle}
-      aria-label={`Switch to ${theme === "light" ? "dark" : "light"} theme`}
+      aria-label="Toggle theme"
       aria-pressed={theme === "light"}
     >
-      <span className="theme-toggle-icon" aria-hidden="true">
-        {theme === "dark" ? "☀" : "☾"}
+      <span className="theme-toggle-icon" data-icon="sun" aria-hidden="true">
+        ☀
+      </span>
+      <span className="theme-toggle-icon" data-icon="moon" aria-hidden="true">
+        ☾
       </span>
     </button>
   );
