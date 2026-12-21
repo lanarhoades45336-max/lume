@@ -102,8 +102,8 @@ actor APIClient {
         try await send("/v1/users/\(handle)/follow", method: following ? "POST" : "DELETE", body: Optional<EmptyResponse>.none)
     }
 
-    func initUpload(_ init: UploadInit) async throws -> UploadSession {
-        try await send("/v1/media/uploads", method: "POST", body: init)
+    func initUpload(_ payload: UploadInit) async throws -> UploadSession {
+        try await send("/v1/media/uploads", method: "POST", body: payload)
     }
 
     func uploadPart(uploadId: String, part: Int, data: Data) async throws {
