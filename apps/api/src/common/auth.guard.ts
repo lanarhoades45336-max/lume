@@ -4,8 +4,9 @@ import {
   type ExecutionContext,
   Injectable,
 } from "@nestjs/common";
-import { FastifyRequest } from "fastify";
-import { AccessClaims, TokensService } from "../modules/auth/tokens.service";
+import type { FastifyRequest } from "fastify";
+import type { AccessClaims } from "../modules/auth/tokens.service";
+import { TokensService } from "../modules/auth/tokens.service";
 import { ApiError } from "./errors";
 
 export type AuthedRequest = FastifyRequest & { user?: AccessClaims };

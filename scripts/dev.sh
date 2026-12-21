@@ -17,7 +17,8 @@ start() {
 }
 
 stop_one() {
-  local name="$1" pidfile="$RUN/$name.pid"
+  local name="$1"
+  local pidfile="$RUN/$name.pid"
   if [ -f "$pidfile" ]; then
     local pid; pid="$(cat "$pidfile")"
     kill "$pid" 2>/dev/null && echo "stopped $name"

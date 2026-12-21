@@ -38,6 +38,7 @@ export function Uploader() {
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [draftState, setDraftState] = useState<DraftState>("idle");
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   const draft = useMemo<DraftInput>(
     () => ({
@@ -47,8 +48,9 @@ export function Uploader() {
       fileType: file?.type ?? "",
       file: file ?? null,
       compose,
+      idempotencyKey,
     }),
-    [caption, kind, file, compose],
+    [caption, kind, file, compose, idempotencyKey],
   );
 
   useEffect(() => {
@@ -60,6 +62,7 @@ export function Uploader() {
         setCaption(draft.caption);
         setCompose(draft.compose ?? DEFAULT_COMPOSE);
         setKind(draft.kind);
+        if (draft.idempotencyKey) setIdempotencyKey(draft.idempotencyKey);
         if (draft.file) {
           const restored = new File([draft.file], draft.fileName || "draft", {
             type: draft.fileType || draft.file.type,
@@ -148,6 +151,7 @@ export function Uploader() {
     setFile(next);
     setKind(isVideo ? "video" : "image");
     setCompose(DEFAULT_COMPOSE);
+    setIdempotencyKey(crypto.randomUUID());
     setDraftState("saving");
     setPreview((current) => {
       if (current) URL.revokeObjectURL(current);

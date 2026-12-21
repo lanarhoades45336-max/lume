@@ -53,7 +53,9 @@ describe("FsStorage", () => {
 
   it("rejects a part number outside the plan", async () => {
     const session = await storage.beginMultipart("media/3/source.mp4", "video/mp4", 1, "upload-2");
-    await expect(storage.writePart(session.uploadId, 2, Buffer.from("x"))).rejects.toThrow(/out of range/);
+    await expect(storage.writePart(session.uploadId, 2, Buffer.from("x"))).rejects.toThrow(
+      /out of range/,
+    );
   });
 
   it("builds a public URL and a local path", () => {

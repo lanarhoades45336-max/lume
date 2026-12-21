@@ -148,6 +148,7 @@ model Post {
   authorId     String     @db.Uuid
   caption      String     @default("")
   altText      String?
+  idempotencyKey String?
   state        PostState  @default(draft)
   visibility   Visibility @default(public)
   likeCount    Int        @default(0)
@@ -161,6 +162,7 @@ model Post {
   comments Comment[]
   hashtags PostHashtag[]
 
+  @@unique([authorId, idempotencyKey])
   @@index([state, createdAt(sort: Desc), id(sort: Desc)])
   @@index([authorId, createdAt(sort: Desc)])
 }

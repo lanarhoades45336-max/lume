@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { appendFile, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { MultipartPart, MultipartSession, StoragePort, StoredObject } from "./storage.port";
@@ -28,11 +28,22 @@ export class FsStorage implements StoragePort {
     return join(resolve(this.root), ".multipart", uploadId);
   }
 
-  async beginMultipart(key: string, contentType: string, partCount: number, uploadId: string): Promise<MultipartSession> {
+  async beginMultipart(
+    key: string,
+    contentType: string,
+    partCount: number,
+    uploadId: string,
+  ): Promise<MultipartSession> {
     const dir = this.sessionDir(uploadId);
     await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "meta.json"), JSON.stringify({ key, contentType, partCount } satisfies Meta));
-    const partUrls = Array.from({ length: partCount }, (_, i) => `${this.publicOrigin}/v1/media/uploads/${uploadId}/parts/${i + 1}`);
+    await writeFile(
+      join(dir, "meta.json"),
+      JSON.stringify({ key, contentType, partCount } satisfies Meta),
+    );
+    const partUrls = Array.from(
+      { length: partCount },
+      (_, i) => `${this.publicOrigin}/v1/media/uploads/${uploadId}/parts/${i + 1}`,
+    );
     return { uploadId, partUrls };
   }
 
@@ -68,9 +79,10 @@ export class FsStorage implements StoragePort {
   async completeMultipart(key: string, uploadId: string, parts: MultipartPart[]): Promise<void> {
     const dir = this.sessionDir(uploadId);
     const meta = JSON.parse(await readFile(join(dir, "meta.json"), "utf8")) as Meta;
-    if (meta.key !== key) throw new Error('upload key mismatch');
+    if (meta.key !== key) throw new Error("upload key mismatch");
     const ordered = [...parts].sort((a, b) => a.partNumber - b.partNumber);
-    if (ordered.length !== meta.partCount) throw new Error(`expected ${meta.partCount} parts, got ${ordered.length}`);
+    if (ordered.length !== meta.partCount)
+      throw new Error(`expected ${meta.partCount} parts, got ${ordered.length}`);
 
     const target = this.pathFor(meta.key);
     await mkdir(dirname(target), { recursive: true });
@@ -79,7 +91,10 @@ export class FsStorage implements StoragePort {
     for (const part of ordered) {
       const stored = await readFile(join(dir, `${part.partNumber}.etag`), "utf8");
       if (stored !== part.etag) throw new Error(`etag mismatch on part ${part.partNumber}`);
-      await pipeline(createReadStream(join(dir, `${part.partNumber}.part`)), createWriteStream(target, { flags: "a" }));
+      await pipeline(
+        createReadStream(join(dir, `${part.partNumber}.part`)),
+        createWriteStream(target, { flags: "a" }),
+      );
     }
     await rm(dir, { recursive: true, force: true });
   }
@@ -94,7 +109,10 @@ export class FsStorage implements StoragePort {
     await writeFile(target, body);
   }
 
-  async getObject(key: string, range?: { start: number; end: number }): Promise<StoredObject | null> {
+  async getObject(
+    key: string,
+    range?: { start: number; end: number },
+  ): Promise<StoredObject | null> {
     const target = this.pathFor(key);
     try {
       const info = await stat(target);
@@ -108,7 +126,12 @@ export class FsStorage implements StoragePort {
           contentType: contentTypeFor(key),
         };
       }
-      return { stream: createReadStream(target), size: info.size, total: info.size, contentType: contentTypeFor(key) };
+      return {
+        stream: createReadStream(target),
+        size: info.size,
+        total: info.size,
+        contentType: contentTypeFor(key),
+      };
     } catch {
       return null;
     }

@@ -91,7 +91,6 @@ export const composeSchema = z.object({
   music: z.enum(MUSIC_IDS).nullable().optional(),
 });
 
-
 export const mediaInitSchema = z.object({
   kind: z.enum(["image", "video"]),
   mime: z.string().min(3).max(120),

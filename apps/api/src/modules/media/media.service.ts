@@ -6,9 +6,9 @@ import {
   missingParts,
   planParts,
 } from "@lume/shared";
-import { MultipartPart, StoragePort } from "@lume/storage";
+import type { MultipartPart, StoragePort } from "@lume/storage";
 import { Inject, Injectable } from "@nestjs/common";
-import { MediaAsset, MediaVariant, Upload } from "@prisma/client";
+import type { MediaAsset, MediaVariant, Upload } from "@prisma/client";
 import { ApiError } from "../../common/errors";
 import { assertUuid } from "../../common/id";
 import { storageUrl } from "../../common/urls";
@@ -83,10 +83,15 @@ export class MediaService {
 
   async init(ownerId: string, input: MediaInitInput): Promise<UploadSession> {
     const check = checkMedia(input);
-    if (!check.ok) throw ApiError.validation({ media: check.problem }, PROBLEM_MESSAGES[check.problem] ?? "Bad file");
+    if (!check.ok)
+      throw ApiError.validation(
+        { media: check.problem },
+        PROBLEM_MESSAGES[check.problem] ?? "Bad file",
+      );
 
     const plan = planParts(input.bytes);
-    if (plan.count > 1000) throw ApiError.validation({ media: "too_many_parts" }, "That file is too large");
+    if (plan.count > 1000)
+      throw ApiError.validation({ media: "too_many_parts" }, "That file is too large");
 
     const mediaId = randomUUID();
     const key = `media/${ownerId}/${mediaId}/original${EXTENSIONS[input.mime] ?? ""}`;
@@ -142,7 +147,10 @@ export class MediaService {
     };
   }
 
-  async uploadStatus(ownerId: string, uploadId: string): Promise<{
+  async uploadStatus(
+    ownerId: string,
+    uploadId: string,
+  ): Promise<{
     status: Upload["status"];
     partCount: number;
     partSize: number;
@@ -164,9 +172,15 @@ export class MediaService {
     };
   }
 
-  async putPart(ownerId: string, uploadId: string, partNumber: number, body: Buffer): Promise<MultipartPart> {
+  async putPart(
+    ownerId: string,
+    uploadId: string,
+    partNumber: number,
+    body: Buffer,
+  ): Promise<MultipartPart> {
     const upload = await this.requireUpload(ownerId, uploadId);
-    if (upload.status !== "uploading") throw ApiError.conflict("upload_closed", "This upload already finished");
+    if (upload.status !== "uploading")
+      throw ApiError.conflict("upload_closed", "This upload already finished");
     if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > upload.partCount) {
       throw ApiError.validation({ part: "out_of_range" });
     }
@@ -174,7 +188,8 @@ export class MediaService {
       partNumber === upload.partCount
         ? Number(upload.bytes) - (upload.partCount - 1) * upload.partSize
         : upload.partSize;
-    if (body.length > expectedMax) throw ApiError.validation({ part: "too_large" }, "Part exceeds the planned size");
+    if (body.length > expectedMax)
+      throw ApiError.validation({ part: "too_large" }, "Part exceeds the planned size");
 
     const part = await this.storage.writePart(uploadId, partNumber, body);
     this.metrics.uploads.labels(upload.kind, "part").inc();
@@ -190,7 +205,8 @@ export class MediaService {
       });
       return this.toDto(existing);
     }
-    if (upload.status !== "uploading") throw ApiError.conflict("upload_closed", "This upload already finished");
+    if (upload.status !== "uploading")
+      throw ApiError.conflict("upload_closed", "This upload already finished");
 
     const media = await this.prisma.mediaAsset.findUniqueOrThrow({
       where: { id: upload.mediaId ?? "" },
@@ -236,21 +252,30 @@ export class MediaService {
     await this.storage.abortMultipart(media.storageKey, uploadId);
     await this.prisma.$transaction([
       this.prisma.upload.update({ where: { id: uploadId }, data: { status: "failed" } }),
-      this.prisma.mediaAsset.update({ where: { id: upload.mediaId ?? "" }, data: { status: "failed" } }),
+      this.prisma.mediaAsset.update({
+        where: { id: upload.mediaId ?? "" },
+        data: { status: "failed" },
+      }),
     ]);
     this.metrics.uploads.labels(upload.kind, "aborted").inc();
   }
 
   async get(mediaId: string): Promise<MediaDto> {
     assertUuid(mediaId, "Media");
-    const media = await this.prisma.mediaAsset.findUnique({ where: { id: mediaId }, include: { variants: true } });
+    const media = await this.prisma.mediaAsset.findUnique({
+      where: { id: mediaId },
+      include: { variants: true },
+    });
     if (!media) throw ApiError.notFound("Media");
     return this.toDto(media);
   }
 
   async posterUrl(mediaId: string): Promise<string> {
     assertUuid(mediaId, "Media");
-    const media = await this.prisma.mediaAsset.findUnique({ where: { id: mediaId }, select: { posterKey: true } });
+    const media = await this.prisma.mediaAsset.findUnique({
+      where: { id: mediaId },
+      select: { posterKey: true },
+    });
     if (!media) throw ApiError.notFound("Media");
     if (!media.posterKey) throw ApiError.notFound("Poster");
     return storageUrl(media.posterKey) ?? "";
@@ -258,7 +283,10 @@ export class MediaService {
 
   async masterUrl(mediaId: string): Promise<string> {
     assertUuid(mediaId, "Media");
-    const media = await this.prisma.mediaAsset.findUnique({ where: { id: mediaId }, select: { hlsMasterKey: true } });
+    const media = await this.prisma.mediaAsset.findUnique({
+      where: { id: mediaId },
+      select: { hlsMasterKey: true },
+    });
     if (!media) throw ApiError.notFound("Media");
     if (!media.hlsMasterKey) throw ApiError.notFound("Playlist");
     return storageUrl(media.hlsMasterKey) ?? "";
@@ -266,8 +294,14 @@ export class MediaService {
 
   /** Called by the worker once every rendition is published. */
   async markReady(mediaId: string): Promise<void> {
-    await this.prisma.mediaAsset.update({ where: { id: mediaId }, data: { status: "ready", error: null } });
-    const posts = await this.prisma.postMedia.findMany({ where: { mediaId }, select: { postId: true } });
+    await this.prisma.mediaAsset.update({
+      where: { id: mediaId },
+      data: { status: "ready", error: null },
+    });
+    const posts = await this.prisma.postMedia.findMany({
+      where: { mediaId },
+      select: { postId: true },
+    });
     for (const post of posts) await this.posts.markReadyIfMediaDone(post.postId);
   }
 

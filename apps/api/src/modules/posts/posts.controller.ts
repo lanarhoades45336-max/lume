@@ -5,11 +5,22 @@ import {
   type Page,
   type Post as PostDto,
 } from "@lume/shared";
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import { AuthGuard, CurrentUser, MaybeUser, OptionalAuthGuard } from "../../common/auth.guard";
 import { RateLimit, RateLimitGuard } from "../../common/rate-limit.guard";
 import { parseBody } from "../../common/zod";
-import { AccessClaims } from "../auth/tokens.service";
+import type { AccessClaims } from "../auth/tokens.service";
 import { PostsService } from "./posts.service";
 
 @Controller("v1")
@@ -26,8 +37,16 @@ export class PostsController {
   @Post("posts")
   @UseGuards(AuthGuard, RateLimitGuard)
   @RateLimit({ scope: "post:create", limit: 30, windowSeconds: 3600 })
-  create(@Body() body: unknown, @CurrentUser() user: AccessClaims): Promise<PostDto> {
-    return this.posts.create(user.sub, parseBody(createPostSchema, body) as CreatePostInput);
+  create(
+    @Body() body: unknown,
+    @CurrentUser() user: AccessClaims,
+    @Headers("idempotency-key") idempotencyKey?: string,
+  ): Promise<PostDto> {
+    return this.posts.create(
+      user.sub,
+      parseBody(createPostSchema, body) as CreatePostInput,
+      idempotencyKey,
+    );
   }
 
   @Get("posts/:id")

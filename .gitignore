@@ -26,3 +26,5 @@ apps/api/storage/
 
 storybook-static
 apps/web/public/icons/
+
+.lighthouseci/

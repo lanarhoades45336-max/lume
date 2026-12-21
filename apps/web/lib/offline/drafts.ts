@@ -9,6 +9,7 @@ export type DraftInput = {
   fileType: string;
   file: Blob | null;
   compose: ComposeState;
+  idempotencyKey?: string;
 };
 
 const DB_NAME = "lume";

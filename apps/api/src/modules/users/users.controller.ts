@@ -8,7 +8,7 @@ import {
 import { Body, Controller, Get, Param, Patch, Query, UseGuards } from "@nestjs/common";
 import { AuthGuard, CurrentUser, MaybeUser, OptionalAuthGuard } from "../../common/auth.guard";
 import { parseBody } from "../../common/zod";
-import { AccessClaims } from "../auth/tokens.service";
+import type { AccessClaims } from "../auth/tokens.service";
 import { PostsService } from "../posts/posts.service";
 import { SocialService } from "../social/social.service";
 import { UsersService } from "./users.service";
@@ -35,7 +35,10 @@ export class UsersController {
 
   @Get(":handle")
   @UseGuards(OptionalAuthGuard)
-  profile(@Param("handle") handle: string, @MaybeUser() user: AccessClaims | null): Promise<Profile> {
+  profile(
+    @Param("handle") handle: string,
+    @MaybeUser() user: AccessClaims | null,
+  ): Promise<Profile> {
     return this.social.profileByHandle(handle, user?.sub ?? null);
   }
 

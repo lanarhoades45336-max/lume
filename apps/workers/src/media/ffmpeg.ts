@@ -151,7 +151,11 @@ const LUT_MATRICES: Record<string, number[][]> = {
 };
 
 function escapeDrawText(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/'/g, "\\'").replace(/%/g, "\\%");
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/:/g, "\\:")
+    .replace(/'/g, "\\'")
+    .replace(/%/g, "\\%");
 }
 
 export function composeVideoFilters(
@@ -195,7 +199,7 @@ export function composeVideoFilters(
     filters.push(`vignette=angle=PI/${(6.5 - 4.5 * adj.vignette).toFixed(2)}`);
   }
 
-  if (meta.text && meta.text.text.trim()) {
+  if (meta.text?.text.trim()) {
     const size = Math.max(12, Math.round(meta.text.size * crop.height));
     const color = meta.text.color.replace("#", "0x");
     filters.push(
@@ -300,7 +304,15 @@ export async function transcodeRendition(options: TranscodeOptions): Promise<voi
     const audio = options.music.hasAudio
       ? "[1:a]volume=0.45[music];[0:a]asplit=2[orig][key];[music][key]sidechaincompress=threshold=0.04:ratio=8:attack=20:release=350[duck];[orig][duck]amix=inputs=2:duration=first:weights=1 0.8[a]"
       : "[1:a]volume=0.45[a]";
-    args.push("-filter_complex", `[0:v]${chain}[v];${audio}`, "-map", "[v]", "-map", "[a]", "-shortest");
+    args.push(
+      "-filter_complex",
+      `[0:v]${chain}[v];${audio}`,
+      "-map",
+      "[v]",
+      "-map",
+      "[a]",
+      "-shortest",
+    );
   } else {
     args.push("-vf", chain);
   }

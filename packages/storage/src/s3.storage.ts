@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream";
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
@@ -11,9 +12,8 @@ import {
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import type { Readable } from "node:stream";
-import type { MultipartPart, MultipartSession, StoragePort, StoredObject } from "./storage.port";
 import { contentTypeFor } from "./fs.storage";
+import type { MultipartPart, MultipartSession, StoragePort, StoredObject } from "./storage.port";
 
 export type S3Options = {
   bucket: string;
@@ -37,16 +37,30 @@ export class S3Storage implements StoragePort {
     });
   }
 
-  async beginMultipart(key: string, contentType: string, partCount: number, _sessionId: string): Promise<MultipartSession> {
+  async beginMultipart(
+    key: string,
+    contentType: string,
+    partCount: number,
+    _sessionId: string,
+  ): Promise<MultipartSession> {
     const created = await this.client.send(
-      new CreateMultipartUploadCommand({ Bucket: this.options.bucket, Key: key, ContentType: contentType }),
+      new CreateMultipartUploadCommand({
+        Bucket: this.options.bucket,
+        Key: key,
+        ContentType: contentType,
+      }),
     );
     if (!created.UploadId) throw new Error("S3 did not return an upload id");
     const partUrls = await Promise.all(
       Array.from({ length: partCount }, (_, index) =>
         getSignedUrl(
           this.client,
-          new UploadPartCommand({ Bucket: this.options.bucket, Key: key, UploadId: created.UploadId, PartNumber: index + 1 }),
+          new UploadPartCommand({
+            Bucket: this.options.bucket,
+            Key: key,
+            UploadId: created.UploadId,
+            PartNumber: index + 1,
+          }),
           { expiresIn: 3600 },
         ),
       ),
@@ -58,7 +72,10 @@ export class S3Storage implements StoragePort {
     const result = await this.client.send(
       new ListPartsCommand({ Bucket: this.options.bucket, Key: key, UploadId: uploadId }),
     );
-    return (result.Parts ?? []).map((part) => ({ partNumber: part.PartNumber ?? 0, etag: part.ETag ?? "" }));
+    return (result.Parts ?? []).map((part) => ({
+      partNumber: part.PartNumber ?? 0,
+      etag: part.ETag ?? "",
+    }));
   }
 
   async writePart(): Promise<MultipartPart> {
@@ -71,13 +88,21 @@ export class S3Storage implements StoragePort {
         Bucket: this.options.bucket,
         Key: key,
         UploadId: uploadId,
-        MultipartUpload: { Parts: parts.map((part) => ({ PartNumber: part.partNumber, ETag: part.etag })) },
+        MultipartUpload: {
+          Parts: parts.map((part) => ({ PartNumber: part.partNumber, ETag: part.etag })),
+        },
       }),
     );
   }
 
   async abortMultipart(key: string, uploadId: string): Promise<void> {
-    await this.client.send(new AbortMultipartUploadCommand({ Bucket: this.options.bucket, Key: key, UploadId: uploadId }));
+    await this.client.send(
+      new AbortMultipartUploadCommand({
+        Bucket: this.options.bucket,
+        Key: key,
+        UploadId: uploadId,
+      }),
+    );
   }
 
   async putObject(key: string, body: Buffer, contentType?: string): Promise<void> {
@@ -91,9 +116,14 @@ export class S3Storage implements StoragePort {
     );
   }
 
-  async getObject(key: string, range?: { start: number; end: number }): Promise<StoredObject | null> {
+  async getObject(
+    key: string,
+    range?: { start: number; end: number },
+  ): Promise<StoredObject | null> {
     try {
-      const head = await this.client.send(new HeadObjectCommand({ Bucket: this.options.bucket, Key: key }));
+      const head = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.options.bucket, Key: key }),
+      );
       const object = await this.client.send(
         new GetObjectCommand({
           Bucket: this.options.bucket,
@@ -116,7 +146,9 @@ export class S3Storage implements StoragePort {
 
   async stat(key: string): Promise<number | null> {
     try {
-      const head = await this.client.send(new HeadObjectCommand({ Bucket: this.options.bucket, Key: key }));
+      const head = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.options.bucket, Key: key }),
+      );
       return head.ContentLength ?? null;
     } catch {
       return null;
@@ -128,8 +160,10 @@ export class S3Storage implements StoragePort {
   }
 
   publicUrl(key: string): string {
-    if (this.options.publicBaseUrl) return `${this.options.publicBaseUrl.replace(/\/$/, "")}/${key}`;
-    if (this.options.endpoint) return `${this.options.endpoint.replace(/\/$/, "")}/${this.options.bucket}/${key}`;
+    if (this.options.publicBaseUrl)
+      return `${this.options.publicBaseUrl.replace(/\/$/, "")}/${key}`;
+    if (this.options.endpoint)
+      return `${this.options.endpoint.replace(/\/$/, "")}/${this.options.bucket}/${key}`;
     return `https://${this.options.bucket}.s3.${this.options.region}.amazonaws.com/${key}`;
   }
 

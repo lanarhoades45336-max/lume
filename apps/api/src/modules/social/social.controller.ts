@@ -6,13 +6,24 @@ import {
   type Profile,
   reportSchema,
 } from "@lume/shared";
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Res, UseGuards } from "@nestjs/common";
-import { FastifyReply } from "fastify";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
+import type { FastifyReply } from "fastify";
 import { AuthGuard, CurrentUser } from "../../common/auth.guard";
 import { RateLimit, RateLimitGuard } from "../../common/rate-limit.guard";
 import { parseBody } from "../../common/zod";
 import { RedisService } from "../../infra/redis.service";
-import { AccessClaims } from "../auth/tokens.service";
+import type { AccessClaims } from "../auth/tokens.service";
 import { SocialService } from "./social.service";
 
 @Controller("v1")
@@ -45,7 +56,11 @@ export class SocialController {
   @Post("posts/:id/comments")
   @UseGuards(AuthGuard, RateLimitGuard)
   @RateLimit({ scope: "comment", limit: 60, windowSeconds: 3600 })
-  addComment(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AccessClaims): Promise<CommentDto> {
+  addComment(
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AccessClaims,
+  ): Promise<CommentDto> {
     return this.social.addComment(user.sub, id, parseBody(commentSchema, body));
   }
 
@@ -73,7 +88,10 @@ export class SocialController {
 
   @Get("notifications")
   @UseGuards(AuthGuard)
-  notifications(@CurrentUser() user: AccessClaims, @Query("cursor") cursor?: string): Promise<Page<NotificationDto>> {
+  notifications(
+    @CurrentUser() user: AccessClaims,
+    @Query("cursor") cursor?: string,
+  ): Promise<Page<NotificationDto>> {
     return this.social.notifications(user.sub, cursor);
   }
 

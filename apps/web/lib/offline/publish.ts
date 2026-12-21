@@ -136,6 +136,7 @@ export async function publishDraft(
 
   const post = await api<Post>("/v1/posts", {
     method: "POST",
+    headers: { "idempotency-key": draft.idempotencyKey ?? crypto.randomUUID() },
     body: JSON.stringify({ caption: draft.caption.trim(), mediaIds: [session.mediaId] }),
   });
 

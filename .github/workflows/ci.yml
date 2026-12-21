@@ -86,6 +86,8 @@ jobs:
           pnpm --filter @lume/api build
           pnpm --filter @lume/workers build
           pnpm --filter @lume/web build
+      - name: Bundle budget (120 KB gzip)
+        run: pnpm exec size-limit
       - name: Start stack and verify
         run: |
           touch apps/api/.env apps/workers/.env
@@ -107,6 +109,21 @@ jobs:
             cat .run/*.log || true
             exit 1
           fi
+          if ! pnpm verify:a11y; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:perf; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          CHROME_PATH="$(node -e 'console.log(require("playwright").chromium.executablePath())')" pnpm exec lhci autorun --config=lighthouserc.js || {
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          }
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4

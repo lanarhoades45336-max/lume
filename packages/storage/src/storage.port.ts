@@ -15,7 +15,12 @@ export type StoredObject = {
 };
 
 export interface StoragePort {
-  beginMultipart(key: string, contentType: string, partCount: number, sessionId: string): Promise<MultipartSession>;
+  beginMultipart(
+    key: string,
+    contentType: string,
+    partCount: number,
+    sessionId: string,
+  ): Promise<MultipartSession>;
   writePart(uploadId: string, partNumber: number, body: Buffer): Promise<MultipartPart>;
   listParts(key: string, uploadId: string): Promise<MultipartPart[]>;
   completeMultipart(key: string, uploadId: string, parts: MultipartPart[]): Promise<void>;

@@ -55,7 +55,7 @@ export function PostCard({
       style={{ animationDuration: `${durations.slow}ms` }}
     >
       <header className="post-head">
-        <Link href={`/u/${post.author.handle}`} aria-label={`${post.author.displayName} profile`}>
+        <Link href={`/u/${post.author.handle}`}>
           <Avatar src={post.author.avatarUrl} name={post.author.displayName} size="sm" />
         </Link>
         <div className="post-author">

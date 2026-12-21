@@ -386,6 +386,8 @@ h3 {
 .caption a,
 .hashtag {
   color: var(--lume-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .caption a:hover,
@@ -403,7 +405,7 @@ h3 {
   border-radius: var(--lume-radius-full);
   font-weight: var(--lume-font-weight-semibold);
   background: var(--lume-color-accent);
-  color: var(--white-000);
+  color: var(--lume-color-text-inverse);
   transition: background var(--lume-motion-fast), transform var(--lume-motion-fast);
 }
 
