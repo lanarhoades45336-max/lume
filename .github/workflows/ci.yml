@@ -17,8 +17,8 @@ env:
   STORAGE_ROOT: ./storage
   STORAGE_PUBLIC_PREFIX: /storage
   PUBLIC_ORIGIN: http://localhost:12000
-  JWT_SECRET: ci-jwt-secret
-  UPLOAD_SIGNING_SECRET: ci-upload-secret
+  JWT_SECRET: ci-jwt-secret-0123456789abcdef
+  UPLOAD_SIGNING_SECRET: ci-upload-secret-0123456789abcdef
 
 jobs:
   verify:
@@ -82,7 +82,11 @@ jobs:
           bash scripts/dev.sh all
           bash scripts/dev.sh web
           for i in $(seq 1 60); do curl -fsS localhost:12002/v1/health && break; sleep 2; done
-          pnpm verify
+          if ! pnpm verify; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -90,3 +94,4 @@ jobs:
           name: runtime-logs
           path: .run/*.log
           if-no-files-found: ignore
+          include-hidden-files: true
