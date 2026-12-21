@@ -1,0 +1,108 @@
+{
+  "ink": {
+    "950": {
+      "$value": "oklch(0.145 0.004 285)",
+      "$type": "color"
+    },
+    "900": {
+      "$value": "oklch(0.180 0.004 285)",
+      "$type": "color"
+    },
+    "850": {
+      "$value": "oklch(0.215 0.005 285)",
+      "$type": "color"
+    },
+    "800": {
+      "$value": "oklch(0.260 0.005 285)",
+      "$type": "color"
+    },
+    "700": {
+      "$value": "oklch(0.360 0.006 285)",
+      "$type": "color"
+    },
+    "600": {
+      "$value": "oklch(0.460 0.007 285)",
+      "$type": "color"
+    },
+    "500": {
+      "$value": "oklch(0.580 0.008 285)",
+      "$type": "color"
+    },
+    "400": {
+      "$value": "oklch(0.680 0.007 285)",
+      "$type": "color"
+    },
+    "300": {
+      "$value": "oklch(0.780 0.006 285)",
+      "$type": "color"
+    },
+    "200": {
+      "$value": "oklch(0.870 0.004 285)",
+      "$type": "color"
+    },
+    "100": {
+      "$value": "oklch(0.940 0.003 285)",
+      "$type": "color"
+    },
+    "050": {
+      "$value": "oklch(0.985 0.002 090)",
+      "$type": "color"
+    }
+  },
+  "ember": {
+    "400": {
+      "$value": "oklch(0.750 0.150 042)",
+      "$type": "color"
+    },
+    "500": {
+      "$value": "oklch(0.700 0.170 042)",
+      "$type": "color"
+    },
+    "600": {
+      "$value": "oklch(0.640 0.175 042)",
+      "$type": "color"
+    },
+    "700": {
+      "$value": "oklch(0.480 0.150 042)",
+      "$type": "color"
+    }
+  },
+  "halo": {
+    "400": {
+      "$value": "oklch(0.860 0.130 088)",
+      "$type": "color"
+    },
+    "500": {
+      "$value": "oklch(0.800 0.140 088)",
+      "$type": "color"
+    }
+  },
+  "success": {
+    "500": {
+      "$value": "oklch(0.720 0.150 155)",
+      "$type": "color"
+    },
+    "600": {
+      "$value": "oklch(0.550 0.130 155)",
+      "$type": "color"
+    }
+  },
+  "danger": {
+    "500": {
+      "$value": "oklch(0.620 0.210 025)",
+      "$type": "color"
+    }
+  },
+  "white": {
+    "000": {
+      "$value": "oklch(1 0 0)",
+      "$type": "color"
+    }
+  },
+  "black": {
+    "000": {
+      "$value": "oklch(0 0 0)",
+      "$type": "color"
+    }
+  }
+}

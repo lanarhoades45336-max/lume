@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+  DATABASE_URL: postgresql://lume:lume@127.0.0.1:5432/lume?schema=public
+  REDIS_URL: redis://127.0.0.1:6379
+  STORAGE_DRIVER: fs
+  STORAGE_ROOT: ./storage
+  STORAGE_PUBLIC_PREFIX: /storage
+  PUBLIC_ORIGIN: http://localhost:12000
+  JWT_SECRET: ci-jwt-secret
+  UPLOAD_SIGNING_SECRET: ci-upload-secret
+
+jobs:
+  verify:
+    name: Build, test, verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lume
+          POSTGRES_PASSWORD: lume
+          POSTGRES_DB: lume
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lume" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm install --frozen-lockfile
+      - name: Design tokens are in sync
+        run: pnpm tokens:check
+      - name: Contrast audit
+        run: pnpm contrast:check
+      - name: Build packages
+        run: |
+          pnpm --filter @lume/shared build
+          pnpm --filter @lume/storage build
+          pnpm --filter @lume/api-client build
+          pnpm --filter @lume/motion build
+          pnpm --filter @lume/design-tokens build
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+      - name: Migrate and seed
+        run: |
+          pnpm --filter @lume/api exec prisma migrate deploy
+          pnpm --filter @lume/api exec prisma generate
+          pnpm db:seed
+      - name: Build apps
+        run: |
+          pnpm --filter @lume/api build
+          pnpm --filter @lume/workers build
+          pnpm --filter @lume/web build
+      - name: Start stack
+        run: |
+          bash scripts/dev.sh all
+          bash scripts/dev.sh web
+          for i in $(seq 1 60); do curl -fsS localhost:12002/v1/health && break; sleep 2; done
+      - name: End-to-end verification
+        run: pnpm verify
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-logs
+          path: .run/*.log
+          if-no-files-found: ignore

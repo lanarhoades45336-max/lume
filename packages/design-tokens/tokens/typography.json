@@ -1,0 +1,54 @@
+{
+  "font": {
+    "display": { "$value": "\"Instrument Serif\", \"Iowan Old Style\", Georgia, serif", "$type": "fontFamily" },
+    "text": { "$value": "\"Inter\", \"Inter Variable\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif", "$type": "fontFamily" },
+    "mono": { "$value": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, monospace", "$type": "fontFamily" }
+  },
+  "weight": {
+    "regular": { "$value": 400, "$type": "fontWeight" },
+    "medium": { "$value": 500, "$type": "fontWeight" },
+    "semibold": { "$value": 600, "$type": "fontWeight" }
+  },
+  "text": {
+    "display-1": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.display}", "fontSize": "clamp(3.5rem, 2.4rem + 5.5vw, 7.5rem)", "lineHeight": 0.92, "letterSpacing": "-0.03em", "fontWeight": 400 }
+    },
+    "display-2": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.display}", "fontSize": "clamp(2.75rem, 2rem + 3.6vw, 5rem)", "lineHeight": 0.95, "letterSpacing": "-0.025em", "fontWeight": 400 }
+    },
+    "h1": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.display}", "fontSize": "clamp(2rem, 1.6rem + 2vw, 3rem)", "lineHeight": 1.05, "letterSpacing": "-0.02em", "fontWeight": 400 }
+    },
+    "h2": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.text}", "fontSize": "1.75rem", "lineHeight": 1.15, "letterSpacing": "-0.015em", "fontWeight": 600 }
+    },
+    "h3": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.text}", "fontSize": "1.375rem", "lineHeight": 1.25, "letterSpacing": "-0.01em", "fontWeight": 600 }
+    },
+    "body-lg": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.text}", "fontSize": "1.125rem", "lineHeight": 1.55, "letterSpacing": "0", "fontWeight": 400 }
+    },
+    "body": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.text}", "fontSize": "1rem", "lineHeight": 1.6, "letterSpacing": "0", "fontWeight": 400 }
+    },
+    "sm": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.text}", "fontSize": "0.875rem", "lineHeight": 1.5, "letterSpacing": "0.005em", "fontWeight": 400 }
+    },
+    "xs": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.text}", "fontSize": "0.75rem", "lineHeight": 1.4, "letterSpacing": "0.01em", "fontWeight": 400 }
+    },
+    "micro": {
+      "$type": "typography",
+      "$value": { "fontFamily": "{font.text}", "fontSize": "0.6875rem", "lineHeight": 1.2, "letterSpacing": "0.08em", "fontWeight": 500 }
+    }
+  }
+}

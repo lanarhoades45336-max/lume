@@ -1,0 +1,152 @@
+{
+  "semantic": {
+    "dark": {
+      "bg": {
+        "$value": "{ink.950}",
+        "$type": "color"
+      },
+      "surface": {
+        "$value": "{ink.900}",
+        "$type": "color"
+      },
+      "surface-raised": {
+        "$value": "{ink.850}",
+        "$type": "color"
+      },
+      "surface-overlay": {
+        "$value": "oklch(0.215 0.005 285 / 0.82)",
+        "$type": "color"
+      },
+      "border": {
+        "$value": "{ink.800}",
+        "$type": "color"
+      },
+      "border-strong": {
+        "$value": "{ink.500}",
+        "$type": "color"
+      },
+      "text-primary": {
+        "$value": "{ink.050}",
+        "$type": "color"
+      },
+      "text-secondary": {
+        "$value": "{ink.300}",
+        "$type": "color"
+      },
+      "text-tertiary": {
+        "$value": "{ink.400}",
+        "$type": "color"
+      },
+      "text-inverse": {
+        "$value": "{ink.950}",
+        "$type": "color"
+      },
+      "focus-ring": {
+        "$value": "{ember.500}",
+        "$type": "color"
+      },
+      "scrim": {
+        "$value": "oklch(0.145 0.004 285 / 0.72)",
+        "$type": "color"
+      },
+      "accent": {
+        "$value": "{ember.500}",
+        "$type": "color"
+      },
+      "accent-strong": {
+        "$value": "{ember.600}",
+        "$type": "color"
+      },
+      "accent-soft": {
+        "$value": "{ember.400}",
+        "$type": "color"
+      },
+      "highlight": {
+        "$value": "{halo.400}",
+        "$type": "color"
+      },
+      "success": {
+        "$value": "{success.500}",
+        "$type": "color"
+      },
+      "danger": {
+        "$value": "{danger.500}",
+        "$type": "color"
+      }
+    },
+    "light": {
+      "bg": {
+        "$value": "{ink.050}",
+        "$type": "color"
+      },
+      "surface": {
+        "$value": "{white.000}",
+        "$type": "color"
+      },
+      "surface-raised": {
+        "$value": "{ink.100}",
+        "$type": "color"
+      },
+      "surface-overlay": {
+        "$value": "oklch(1 0 0 / 0.86)",
+        "$type": "color"
+      },
+      "border": {
+        "$value": "{ink.200}",
+        "$type": "color"
+      },
+      "border-strong": {
+        "$value": "{ink.500}",
+        "$type": "color"
+      },
+      "text-primary": {
+        "$value": "{ink.950}",
+        "$type": "color"
+      },
+      "text-secondary": {
+        "$value": "{ink.700}",
+        "$type": "color"
+      },
+      "text-tertiary": {
+        "$value": "{ink.600}",
+        "$type": "color"
+      },
+      "text-inverse": {
+        "$value": "{ink.050}",
+        "$type": "color"
+      },
+      "focus-ring": {
+        "$value": "{ember.700}",
+        "$type": "color"
+      },
+      "scrim": {
+        "$value": "oklch(0.145 0.004 285 / 0.56)",
+        "$type": "color"
+      },
+      "accent": {
+        "$value": "{ember.700}",
+        "$type": "color"
+      },
+      "accent-strong": {
+        "$value": "{ember.700}",
+        "$type": "color"
+      },
+      "accent-soft": {
+        "$value": "{ember.500}",
+        "$type": "color"
+      },
+      "highlight": {
+        "$value": "{halo.500}",
+        "$type": "color"
+      },
+      "success": {
+        "$value": "{success.600}",
+        "$type": "color"
+      },
+      "danger": {
+        "$value": "{danger.500}",
+        "$type": "color"
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lume-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: lume-web }
+  template:
+    metadata:
+      labels: { app: lume-web }
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/lume/web:latest
+          ports: [{ containerPort: 12000 }]
+          env:
+            - name: API_INTERNAL_URL
+              value: http://lume-api:12002
+          readinessProbe:
+            httpGet: { path: /, port: 12000 }
+            initialDelaySeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 1000m, memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lume-web
+spec:
+  selector: { app: lume-web }
+  ports: [{ port: 80, targetPort: 12000 }]

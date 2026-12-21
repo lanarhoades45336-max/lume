@@ -1,0 +1,44 @@
+{
+  "elevation": {
+    "1": { "$type": "shadow", "$value": "0 1px 2px oklch(0 0 0 / 0.28)" },
+    "2": { "$type": "shadow", "$value": "0 4px 16px oklch(0 0 0 / 0.32)" },
+    "3": { "$type": "shadow", "$value": "0 12px 40px oklch(0 0 0 / 0.42)" }
+  },
+  "hairline": {
+    "value": { "$type": "string", "$value": "1px" },
+    "alpha": { "$type": "number", "$value": 0.08 }
+  },
+  "motion": {
+    "duration": {
+      "instant": { "$type": "duration", "$value": "80ms" },
+      "fast": { "$type": "duration", "$value": "140ms" },
+      "base": { "$type": "duration", "$value": "200ms" },
+      "moderate": { "$type": "duration", "$value": "280ms" },
+      "slow": { "$type": "duration", "$value": "420ms" }
+    },
+    "easing": {
+      "out-expo": { "$type": "cubicBezier", "$value": [0.16, 1, 0.3, 1] },
+      "in-out-quint": { "$type": "cubicBezier", "$value": [0.83, 0, 0.17, 1] },
+      "standard": { "$type": "cubicBezier", "$value": [0.2, 0, 0, 1] }
+    },
+    "spring": {
+      "snappy": { "$type": "spring", "$value": { "stiffness": 480, "damping": 34, "mass": 1.0, "settleMs": 180 } },
+      "standard": { "$type": "spring", "$value": { "stiffness": 300, "damping": 30, "mass": 1.0, "settleMs": 260 } },
+      "gentle": { "$type": "spring", "$value": { "stiffness": 190, "damping": 26, "mass": 1.0, "settleMs": 380 } },
+      "elastic": { "$type": "spring", "$value": { "stiffness": 420, "damping": 18, "mass": 1.1, "settleMs": 340 } },
+      "settle": { "$type": "spring", "$value": { "stiffness": 260, "damping": 40, "mass": 1.0, "settleMs": 200 } }
+    }
+  },
+  "z": {
+    "base": { "$type": "number", "$value": 0 },
+    "sticky": { "$type": "number", "$value": 10 },
+    "overlay": { "$type": "number", "$value": 20 },
+    "modal": { "$type": "number", "$value": 30 },
+    "toast": { "$type": "number", "$value": 40 }
+  },
+  "opacity": {
+    "disabled": { "$type": "number", "$value": 0.4 },
+    "muted": { "$type": "number", "$value": 0.62 },
+    "scrim": { "$type": "number", "$value": 0.72 }
+  }
+}

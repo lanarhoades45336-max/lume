@@ -1,0 +1,40 @@
+{
+  "name": "lume",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test": "turbo run test",
+    "tokens": "pnpm --filter @lume/design-tokens build",
+    "tokens:check": "pnpm --filter @lume/design-tokens check",
+    "contrast:check": "pnpm --filter @lume/design-tokens contrast",
+    "db:migrate": "pnpm --filter @lume/api db:migrate",
+    "db:seed": "pnpm --filter @lume/api db:seed",
+    "api": "pnpm --filter @lume/api start",
+    "worker": "pnpm --filter @lume/workers start",
+    "web": "pnpm --filter @lume/web start",
+    "verify": "node tools/verify.mjs",
+    "verify:media": "node tools/verify.mjs --media-only",
+    "start": "bash infra/scripts/start-all.sh",
+    "dev:stack": "bash infra/scripts/start-all.sh",
+    "stack:down": "bash scripts/dev.sh stop",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.4",
+    "@changesets/cli": "^2.29.7",
+    "@commitlint/cli": "^20.1.0",
+    "@commitlint/config-conventional": "^20.0.0",
+    "turbo": "^2.6.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

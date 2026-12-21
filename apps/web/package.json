@@ -1,0 +1,28 @@
+{
+  "name": "@lume/web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 12000",
+    "build": "next build",
+    "start": "next start -p 12000",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lume/shared": "workspace:*",
+    "hls.js": "^1.6.15",
+    "next": "^15.5.7",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@lume/design-tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@lume/config": "workspace:*",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

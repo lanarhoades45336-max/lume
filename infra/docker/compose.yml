@@ -1,0 +1,95 @@
+name: lume
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lume
+      POSTGRES_PASSWORD: lume
+      POSTGRES_DB: lume
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lume"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.api
+    environment:
+      NODE_ENV: production
+      API_PORT: "12002"
+      DATABASE_URL: postgresql://lume:lume@postgres:5432/lume?schema=public
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: fs
+      STORAGE_ROOT: /data/storage
+      STORAGE_PUBLIC_PREFIX: /storage
+      PUBLIC_ORIGIN: http://localhost:12000
+      JWT_SECRET: change-me-in-production
+      UPLOAD_SIGNING_SECRET: change-me-in-production
+    volumes:
+      - storage:/data/storage
+    ports:
+      - "12002:12002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  workers:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.workers
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://lume:lume@postgres:5432/lume?schema=public
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: fs
+      STORAGE_ROOT: /data/storage
+      STORAGE_PUBLIC_PREFIX: /storage
+      WORKER_HEALTH_PORT: "12003"
+    volumes:
+      - storage:/data/storage
+    ports:
+      - "12003:12003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile.web
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:12002
+    ports:
+      - "12000:12000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  redisdata:
+  storage:

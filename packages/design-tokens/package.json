@@ -1,0 +1,21 @@
+{
+  "name": "@lume/design-tokens",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./css": "./dist/web/tokens.css",
+    "./ts": "./dist/ts/tokens.ts",
+    "./manifest": "./dist/manifest.json",
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs && node scripts/icons.mjs",
+    "check": "node scripts/build.mjs --check",
+    "contrast": "node scripts/build.mjs --contrast",
+    "icons": "node scripts/icons.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.4"
+  }
+}

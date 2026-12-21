@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lume-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: lume-api }
+  template:
+    metadata:
+      labels: { app: lume-api }
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/lume/api:latest
+          ports: [{ containerPort: 12002 }]
+          envFrom:
+            - secretRef: { name: lume-secrets }
+          readinessProbe:
+            httpGet: { path: /v1/health, port: 12002 }
+            initialDelaySeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 1000m, memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lume-api
+spec:
+  selector: { app: lume-api }
+  ports: [{ port: 12002, targetPort: 12002 }]

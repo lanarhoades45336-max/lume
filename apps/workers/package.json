@@ -1,0 +1,32 @@
+{
+  "name": "@lume/workers",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "tsc -p tsconfig.json && node --watch --env-file=.env dist/main.js",
+    "start": "node --env-file=.env dist/main.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "fixture": "tsx scripts/make-fixture.ts"
+  },
+  "dependencies": {
+    "@lume/shared": "workspace:*",
+    "@lume/storage": "workspace:*",
+    "@prisma/client": "^6.19.3",
+    "bullmq": "^5.81.6",
+    "ioredis": "^5.11.1",
+    "prom-client": "^15.1.3",
+    "sharp": "^0.34.5",
+    "thumbhash": "^0.1.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@lume/config": "workspace:*",
+    "@types/node": "^24.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
