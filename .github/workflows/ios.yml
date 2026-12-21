@@ -42,6 +42,13 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Inspect Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          xcrun simctl list runtimes
+          ls /Applications | grep -i xcode
+
       - name: Build and test
         run: |
           set -o pipefail
