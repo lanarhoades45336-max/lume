@@ -89,7 +89,9 @@ export function CommentSection({ postId, signedIn }: Props) {
           <Avatar user={comment.author} />
           <div className="comment-body">
             <strong>{comment.author.displayName}</strong>
-            <span className="post-time">{timeAgo(comment.createdAt)}</span>
+            <span className="post-time" suppressHydrationWarning>
+              {timeAgo(comment.createdAt)}
+            </span>
             <p>{comment.body}</p>
           </div>
         </div>

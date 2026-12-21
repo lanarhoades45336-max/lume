@@ -64,7 +64,10 @@ export function PostCard({
             <strong>{post.author.displayName}</strong>
           </Link>
           <span className="post-time">
-            @{post.author.handle} · <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
+            @{post.author.handle} ·{" "}
+            <time dateTime={post.createdAt} suppressHydrationWarning>
+              {timeAgo(post.createdAt)}
+            </time>
           </span>
         </div>
       </header>

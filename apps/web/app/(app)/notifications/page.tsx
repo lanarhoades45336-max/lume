@@ -55,7 +55,7 @@ export default async function NotificationsPage() {
                 <strong>{item.actor.displayName}</strong>{" "}
                 <span className="muted">{COPY[item.kind]}</span>
                 <span className="post-time" style={{ display: "block" }}>
-                  {timeAgo(item.createdAt)}
+                  <span suppressHydrationWarning>{timeAgo(item.createdAt)}</span>
                 </span>
               </span>
             </Link>
