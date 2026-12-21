@@ -17,9 +17,7 @@
       "!**/coverage",
       "!**/src/generated",
       "!**/.astro",
-      "!**/tokens",
-      "!apps/api/src/modules/media/media.service.ts",
-      "!apps/api/src/**/*.controller.ts"
+      "!**/tokens"
     ]
   },
   "formatter": {
@@ -60,6 +58,9 @@
       "quoteStyle": "double",
       "trailingCommas": "all",
       "semicolons": "always"
+    },
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
     }
   },
   "overrides": [
@@ -85,27 +86,21 @@
       }
     },
     {
-      "includes": ["apps/api/src/**/*.ts"],
-      "formatter": {
-        "enabled": false
-      },
-      "linter": {
-        "rules": {
-          "style": {
-            "useImportType": "off"
-          },
-          "correctness": {
-            "noUnusedImports": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": ["apps/web/components/Uploader.tsx"],
       "linter": {
         "rules": {
           "a11y": {
             "useSemanticElements": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "off"
           }
         }
       }

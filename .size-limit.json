@@ -1,0 +1,13 @@
+[
+  {
+    "name": "web shared runtime (gzip)",
+    "path": [
+      "apps/web/.next/static/chunks/framework-*.js",
+      "apps/web/.next/static/chunks/main-*.js",
+      "apps/web/.next/static/chunks/webpack-*.js",
+      "apps/web/.next/static/chunks/app/layout-*.js"
+    ],
+    "limit": "120 kB",
+    "gzip": true
+  }
+]

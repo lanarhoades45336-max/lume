@@ -1,0 +1,65 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/android/**"
+      - "packages/design-tokens/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - "packages/design-tokens/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Generate design tokens
+        working-directory: .
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tokens
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build, lint and detekt
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug lint detekt
+
+      - name: Smoke test APK manifest
+        run: |
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)"
+          "$AAPT" dump badging app/build/outputs/apk/debug/app-debug.apk > app/build/badging.txt
+          grep -q "package: name='app.lume.android'" app/build/badging.txt
+          grep -q "launchable-activity: name='app.lume.android.MainActivity'" app/build/badging.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lume-android
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 14

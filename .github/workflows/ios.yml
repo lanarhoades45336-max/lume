@@ -1,0 +1,95 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/ios/**"
+      - "packages/design-tokens/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "apps/ios/**"
+      - "packages/design-tokens/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Generate design tokens
+        working-directory: .
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tokens
+
+      - name: Install tooling
+        run: brew install xcodegen swiftlint
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Inspect Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          xcrun simctl list runtimes
+          ls /Applications | grep -i xcode
+
+      - name: Create simulator
+        run: |
+          UDID=$(xcrun simctl create "Lume iPhone 16" \
+            com.apple.CoreSimulator.SimDeviceType.iPhone-16 \
+            com.apple.CoreSimulator.SimRuntime.iOS-18-5)
+          echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Build and test
+        run: |
+          set -o pipefail
+          mkdir -p build
+          rm -rf build/Lume.xcresult
+          xcodebuild \
+            -project Lume.xcodeproj \
+            -scheme Lume \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -derivedDataPath build \
+            -resultBundlePath build/Lume.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            build test | tee build/xcodebuild.log
+
+      - name: SwiftLint
+        run: swiftlint --strict
+
+      - name: Zip app bundle
+        if: always()
+        run: |
+          if [ -d build/Build/Products/Debug-iphonesimulator/Lume.app ]; then
+            ditto -c -k --sequesterRsrc --keepParent \
+              build/Build/Products/Debug-iphonesimulator/Lume.app \
+              build/Lume.app.zip
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lume-ios
+          path: |
+            apps/ios/build/Lume.app.zip
+            apps/ios/build/Lume.xcresult
+            apps/ios/build/xcodebuild.log
+          if-no-files-found: warn
+          retention-days: 14

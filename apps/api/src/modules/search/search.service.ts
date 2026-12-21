@@ -1,4 +1,4 @@
-import { SearchQuery, UserSummary } from "@lume/shared";
+import type { SearchQuery, UserSummary } from "@lume/shared";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../infra/prisma.service";
 import { PostsService } from "../posts/posts.service";

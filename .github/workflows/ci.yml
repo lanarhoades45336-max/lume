@@ -14,11 +14,11 @@ env:
   DATABASE_URL: postgresql://lume:lume@127.0.0.1:5432/lume?schema=public
   REDIS_URL: redis://127.0.0.1:6379
   STORAGE_DRIVER: fs
-  STORAGE_ROOT: ./storage
+  STORAGE_ROOT: ${{ github.workspace }}/storage
   STORAGE_PUBLIC_PREFIX: /storage
   PUBLIC_ORIGIN: http://localhost:12000
-  JWT_SECRET: ci-jwt-secret
-  UPLOAD_SIGNING_SECRET: ci-upload-secret
+  JWT_SECRET: ci-jwt-secret-0123456789abcdef
+  UPLOAD_SIGNING_SECRET: ci-upload-secret-0123456789abcdef
 
 jobs:
   verify:
@@ -43,8 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -61,7 +59,11 @@ jobs:
           pnpm --filter @lume/storage build
           pnpm --filter @lume/api-client build
           pnpm --filter @lume/motion build
+          pnpm --filter @lume/ui build
           pnpm --filter @lume/design-tokens build
+          pnpm --filter @lume/ui build-storybook
+      - name: Generate Prisma client
+        run: pnpm --filter @lume/api exec prisma generate
       - name: Typecheck
         run: pnpm typecheck
       - name: Unit tests
@@ -71,18 +73,77 @@ jobs:
           pnpm --filter @lume/api exec prisma migrate deploy
           pnpm --filter @lume/api exec prisma generate
           pnpm db:seed
+      - name: UI packages are consumed
+        run: |
+          test "$(grep -r '@lume/ui' apps/web --include='*.tsx' --include='*.ts' | wc -l)" -ge 10
+          test "$(grep -r '@lume/motion' apps/web --include='*.tsx' --include='*.ts' | wc -l)" -ge 5
+          test -f packages/ui/dist/index.js
+          test -f packages/ui/dist/styles.css
+      - name: Install Chromium for browser gates
+        run: pnpm exec playwright install --with-deps chromium
       - name: Build apps
         run: |
           pnpm --filter @lume/api build
           pnpm --filter @lume/workers build
           pnpm --filter @lume/web build
-      - name: Start stack
+      - name: Bundle budget (120 KB gzip)
+        run: pnpm exec size-limit
+      - name: Start stack and verify
         run: |
+          touch apps/api/.env apps/workers/.env
           bash scripts/dev.sh all
           bash scripts/dev.sh web
           for i in $(seq 1 60); do curl -fsS localhost:12002/v1/health && break; sleep 2; done
-      - name: End-to-end verification
-        run: pnpm verify
+          if ! pnpm verify; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:feed; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:offline; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:onboarding; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:inp; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:grid; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:capture; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:a11y; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:perf; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          CHROME_PATH="$(node -e 'console.log(require("playwright").chromium.executablePath())')" pnpm exec lhci autorun --config=lighthouserc.js || {
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          }
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -90,3 +151,4 @@ jobs:
           name: runtime-logs
           path: .run/*.log
           if-no-files-found: ignore
+          include-hidden-files: true

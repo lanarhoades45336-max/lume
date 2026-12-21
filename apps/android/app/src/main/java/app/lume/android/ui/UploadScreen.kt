@@ -49,8 +49,8 @@ fun UploadScreen() {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(LumeTokens.Spacing.s4.dp),
-        verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s4.dp),
+        modifier = Modifier.fillMaxSize().padding(LumeTokens.Spacing.s4),
+        verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s4),
     ) {
         Text("Share a photo or film", style = MaterialTheme.typography.headlineSmall)
         Button(onClick = {
@@ -99,7 +99,7 @@ private suspend fun publish(
     val resolver = context.contentResolver
     val mime = resolver.getType(uri) ?: "image/jpeg"
     val bytes = withContext(Dispatchers.IO) {
-        resolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalStateException("Could not read the file")
+        checkNotNull(resolver.openInputStream(uri)?.use { it.readBytes() }) { "Could not read the file" }
     }
     val isVideo = mime.startsWith("video/")
 

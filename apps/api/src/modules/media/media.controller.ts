@@ -1,11 +1,24 @@
 import { type MediaAsset as MediaDto, mediaInitSchema } from "@lume/shared";
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Res, UseGuards } from "@nestjs/common";
-import { FastifyReply } from "fastify";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
+import type { FastifyReply } from "fastify";
 import { AuthGuard, CurrentUser } from "../../common/auth.guard";
 import { RateLimit, RateLimitGuard } from "../../common/rate-limit.guard";
 import { parseBody } from "../../common/zod";
-import { AccessClaims } from "../auth/tokens.service";
-import { MediaService, UploadSession } from "./media.service";
+import type { AccessClaims } from "../auth/tokens.service";
+import type { UploadSession } from "./media.service";
+import { MediaService } from "./media.service";
 
 @Controller("v1/media")
 export class MediaController {

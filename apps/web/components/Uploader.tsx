@@ -1,78 +1,32 @@
 "use client";
 
-import type { MediaAsset, Post } from "@lume/shared";
+import { Button, FormError, ProgressBar, Textarea } from "@lume/ui";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { api } from "@/lib/client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Composer } from "@/components/compose/Composer";
+import { prependPost } from "@/lib/feed-store";
+import { type ComposeState, DEFAULT_COMPOSE } from "@/lib/media/types";
+import {
+  type DraftInput,
+  deleteDraft,
+  loadDraft,
+  queueDraft,
+  saveDraft,
+} from "@/lib/offline/drafts";
+import { publishDraft } from "@/lib/offline/publish";
+import { flushOutbox, listenForSync, requestBackgroundSync } from "@/lib/offline/sync";
 
-type Session = {
-  uploadId: string;
-  mediaId: string;
-  partSize: number;
-  partCount: number;
-  partUrls: string[];
-};
-
-type Phase = "idle" | "uploading" | "finishing" | "processing" | "error";
+type Phase = "idle" | "queued" | "uploading" | "finishing" | "processing" | "error";
+type DraftState = "idle" | "saving" | "saved" | "empty";
 
 const MAX_IMAGE = 20 * 1024 * 1024;
 const MAX_VIDEO = 512 * 1024 * 1024;
 
-function probeVideo(file: File): Promise<{ durationMs: number; width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement("video");
-    video.preload = "metadata";
-    video.onloadedmetadata = () => {
-      URL.revokeObjectURL(url);
-      resolve({
-        durationMs: Math.round(video.duration * 1000),
-        width: video.videoWidth,
-        height: video.videoHeight,
-      });
-    };
-    video.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("That video could not be read."));
-    };
-    video.src = url;
-  });
-}
-
-function probeImage(file: File): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve({ width: image.naturalWidth, height: image.naturalHeight });
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("That image could not be read."));
-    };
-    image.src = url;
-  });
-}
-
-function putPart(url: string, blob: Blob, onProgress: (loaded: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open("PUT", url);
-    request.setRequestHeader("content-type", "application/octet-stream");
-    request.upload.onprogress = (event) => onProgress(event.loaded);
-    request.onload = () =>
-      request.status >= 200 && request.status < 300
-        ? resolve()
-        : reject(new Error(`part failed (${request.status})`));
-    request.onerror = () => reject(new Error("Network error while uploading"));
-    request.send(blob);
-  });
-}
-
 export function Uploader() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const flushing = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [kind, setKind] = useState<"image" | "video">("image");
@@ -81,6 +35,101 @@ export function Uploader() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [compose, setCompose] = useState<ComposeState>(DEFAULT_COMPOSE);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [draftState, setDraftState] = useState<DraftState>("idle");
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+
+  const draft = useMemo<DraftInput>(
+    () => ({
+      caption,
+      kind,
+      fileName: file?.name ?? "",
+      fileType: file?.type ?? "",
+      file: file ?? null,
+      compose,
+      idempotencyKey,
+    }),
+    [caption, kind, file, compose, idempotencyKey],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const draft = await loadDraft();
+      if (cancelled) return;
+      if (draft) {
+        setCaption(draft.caption);
+        setCompose(draft.compose ?? DEFAULT_COMPOSE);
+        setKind(draft.kind);
+        if (draft.idempotencyKey) setIdempotencyKey(draft.idempotencyKey);
+        if (draft.file) {
+          const restored = new File([draft.file], draft.fileName || "draft", {
+            type: draft.fileType || draft.file.type,
+          });
+          setFile(restored);
+          setPreview(URL.createObjectURL(restored));
+        }
+        setDraftState("saved");
+      } else {
+        setDraftState("empty");
+      }
+      setHydrated(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = window.setTimeout(() => {
+      if (!file && !caption.trim()) {
+        void deleteDraft();
+        setDraftState("empty");
+        return;
+      }
+      setDraftState("saving");
+      void saveDraft(draft).then(() => setDraftState("saved"));
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, draft, file, caption]);
+
+  const flush = useCallback(async () => {
+    if (flushing.current) return;
+    flushing.current = true;
+    try {
+      const posts = await flushOutbox((update) => {
+        setPhase(update.phase);
+        if (update.phase === "uploading") setProgress(update.progress);
+      });
+      const post = posts[0];
+      if (post) {
+        prependPost(post);
+        setDraftState("empty");
+        setPhase("processing");
+        router.push(`/p/${post.id}`);
+        router.refresh();
+      }
+    } catch (cause) {
+      setPhase("queued");
+      setError(cause instanceof Error ? cause.message : "Could not publish the queued draft.");
+    } finally {
+      flushing.current = false;
+    }
+  }, [router]);
+
+  useEffect(() => {
+    const onOnline = () => void flush();
+    window.addEventListener("online", onOnline);
+    const stopListening = listenForSync(() => void flush());
+    void flush();
+    return () => {
+      window.removeEventListener("online", onOnline);
+      stopListening();
+    };
+  }, [flush]);
 
   function choose(next: File | null): void {
     if (!next) return;
@@ -102,6 +151,9 @@ export function Uploader() {
     setProgress(0);
     setFile(next);
     setKind(isVideo ? "video" : "image");
+    setCompose(DEFAULT_COMPOSE);
+    setIdempotencyKey(crypto.randomUUID());
+    setDraftState("saving");
     setPreview((current) => {
       if (current) URL.revokeObjectURL(current);
       return URL.createObjectURL(next);
@@ -109,59 +161,27 @@ export function Uploader() {
   }
 
   async function publish(): Promise<void> {
-    if (!file) return;
+    if (!file || !preview) return;
     setError(null);
+    if (!navigator.onLine) {
+      await saveDraft(draft);
+      await queueDraft(draft);
+      await requestBackgroundSync();
+      setDraftState("saved");
+      setPhase("queued");
+      return;
+    }
+
     try {
-      const meta: { width: number; height: number; durationMs?: number } =
-        kind === "video" ? await probeVideo(file) : await probeImage(file);
-      const session = await api<Session>("/v1/media/uploads", {
-        method: "POST",
-        body: JSON.stringify({
-          kind,
-          mime: file.type,
-          bytes: file.size,
-          durationMs: kind === "video" ? meta.durationMs : undefined,
-          width: meta.width,
-          height: meta.height,
-        }),
-      });
-
       setPhase("uploading");
-      let uploaded = 0;
-      for (let part = 1; part <= session.partCount; part += 1) {
-        const start = (part - 1) * session.partSize;
-        const blob = file.slice(start, Math.min(start + session.partSize, file.size));
-        const base = uploaded;
-        await putPart(
-          `/api/proxy/v1/media/uploads/${session.uploadId}/parts/${part}`,
-          blob,
-          (loaded) => {
-            setProgress(Math.round(((base + loaded) / file.size) * 100));
-          },
-        );
-        uploaded += blob.size;
-        setProgress(Math.round((uploaded / file.size) * 100));
-      }
-
-      setPhase("finishing");
-      await api<MediaAsset>(`/v1/media/uploads/${session.uploadId}/complete`, {
-        method: "POST",
-        body: "{}",
+      const post = await publishDraft(draft, (update) => {
+        setPhase(update.phase);
+        if (update.phase === "uploading") setProgress(update.progress);
       });
-
-      const post = await api<Post>("/v1/posts", {
-        method: "POST",
-        body: JSON.stringify({ caption: caption.trim(), mediaIds: [session.mediaId] }),
-      });
-
+      await deleteDraft();
+      setDraftState("empty");
+      prependPost(post);
       setPhase("processing");
-      for (let attempt = 0; attempt < 90; attempt += 1) {
-        const media = await api<MediaAsset>(`/v1/media/${session.mediaId}`);
-        if (media.status === "ready") break;
-        if (media.status === "failed") throw new Error("Processing failed. Try a different file.");
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      }
-
       router.push(`/p/${post.id}`);
       router.refresh();
     } catch (cause) {
@@ -173,7 +193,7 @@ export function Uploader() {
   const busy = phase === "uploading" || phase === "finishing" || phase === "processing";
 
   return (
-    <div className="form">
+    <div className="form" data-composer="upload" data-phase={phase} data-draft-state={draftState}>
       <div
         className="drop"
         role="group"
@@ -197,86 +217,113 @@ export function Uploader() {
           hidden
           onChange={(event) => choose(event.target.files?.[0] ?? null)}
         />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          data-camera-input
+          onChange={(event) => choose(event.target.files?.[0] ?? null)}
+        />
         <strong>{file ? file.name : "Drop a photo or video"}</strong>
-        <button
-          className="btn"
-          type="button"
-          data-variant="ghost"
-          onClick={(event) => {
-            event.stopPropagation();
-            inputRef.current?.click();
-          }}
-        >
-          Choose a file
-        </button>
+        <div className="row">
+          <Button
+            type="button"
+            variant="ghost"
+            className="btn"
+            onClick={(event) => {
+              event.stopPropagation();
+              inputRef.current?.click();
+            }}
+          >
+            Choose a file
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="btn"
+            onClick={(event) => {
+              event.stopPropagation();
+              cameraRef.current?.click();
+            }}
+          >
+            Take a photo
+          </Button>
+        </div>
         <span className="muted">
           {file
             ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
             : "or click to browse. Images up to 20 MB, videos up to 512 MB and 60s."}
         </span>
-        {preview && kind === "image" ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview}
-            alt="Selected preview"
-            style={{ maxHeight: 260, borderRadius: 12, marginTop: 8 }}
-          />
-        ) : null}
-        {preview && kind === "video" ? (
-          <video
-            src={preview}
-            controls
-            muted
-            style={{ maxHeight: 260, borderRadius: 12, marginTop: 8 }}
-          />
-        ) : null}
       </div>
 
-      <label className="field">
-        <span>Caption</span>
-        <textarea
-          className="textarea"
-          value={caption}
-          maxLength={2200}
-          onChange={(event) => setCaption(event.target.value)}
-          placeholder="Tell the story behind this frame. #hashtags welcome."
+      {preview ? (
+        <Composer
+          src={preview}
+          kind={kind}
+          state={compose}
+          onChange={setCompose}
+          duck={videoPlaying}
+          onVideoPlayback={setVideoPlaying}
         />
-      </label>
+      ) : null}
 
-      {busy || phase === "error" ? (
-        <div className="form">
-          <div
-            className="progress"
-            role="progressbar"
-            aria-label="Upload progress"
-            aria-valuenow={phase === "processing" ? 100 : progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <span style={{ width: `${phase === "processing" ? 100 : progress}%` }} />
-          </div>
-          <span className="muted">
-            {phase === "uploading" ? `Uploading ${progress}%` : null}
-            {phase === "finishing" ? "Assembling parts…" : null}
-            {phase === "processing"
-              ? "Transcoding to HLS. This usually takes a few seconds…"
+      <Textarea
+        label="Caption"
+        value={caption}
+        maxLength={2200}
+        onChange={(event) => setCaption(event.target.value)}
+        placeholder="Tell the story behind this frame. #hashtags welcome."
+      />
+
+      <span className="muted draft-status" aria-live="polite">
+        {draftState === "saving"
+          ? "Saving draft on this device…"
+          : draftState === "saved"
+            ? "Draft saved on this device."
+            : draftState === "empty"
+              ? "Drafts autosave after 800 ms."
               : null}
-            {phase === "error" ? "Something went wrong." : null}
+      </span>
+
+      {busy || phase === "error" || phase === "queued" ? (
+        <div className="form">
+          <ProgressBar
+            label="Upload progress"
+            value={phase === "processing" ? 100 : progress}
+            max={100}
+          />
+          <span className="muted">
+            {phase === "queued"
+              ? "Queued — we will publish it as soon as you reconnect."
+              : phase === "uploading"
+                ? `Uploading ${progress}%`
+                : phase === "finishing"
+                  ? "Assembling parts…"
+                  : phase === "processing"
+                    ? "Transcoding to HLS. This usually takes a few seconds…"
+                    : "Something went wrong."}
           </span>
         </div>
       ) : null}
 
-      {error ? <p className="form-error">{error}</p> : null}
+      {error ? <FormError>{error}</FormError> : null}
 
       <div className="row">
-        <button className="btn" type="button" onClick={publish} disabled={!file || busy}>
-          {busy ? "Working…" : "Publish"}
-        </button>
+        <Button
+          type="button"
+          onClick={() => void publish()}
+          loading={busy}
+          disabled={!file || phase === "queued"}
+        >
+          Publish
+        </Button>
         {file && !busy ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             className="btn"
-            data-variant="ghost"
             onClick={() => {
               setFile(null);
               setPreview((current) => {
@@ -285,10 +332,12 @@ export function Uploader() {
               });
               setProgress(0);
               setPhase("idle");
+              setDraftState("empty");
+              void deleteDraft();
             }}
           >
             Clear
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

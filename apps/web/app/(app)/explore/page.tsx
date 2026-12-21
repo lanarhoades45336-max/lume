@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { SearchBox } from "@/components/SearchBox";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { compact } from "@/lib/format";
 import { apiGet } from "@/lib/server-api";
 import { readAccessToken } from "@/lib/session";
@@ -106,9 +107,12 @@ export default async function ExplorePage({
           <p className="page-kicker">Discover</p>
           <h1 className="page-title">Explore</h1>
         </div>
-        <span className="muted" style={{ fontSize: 13 }}>
-          {feed.ok ? `${compact(feed.data.items.length)} recent posts` : null}
-        </span>
+        <div className="page-actions">
+          <span className="muted" style={{ fontSize: 13 }}>
+            {feed.ok ? `${compact(feed.data.items.length)} recent posts` : null}
+          </span>
+          <ThemeToggle />
+        </div>
       </header>
       <SearchBox />
       <div style={{ marginTop: 20 }}>

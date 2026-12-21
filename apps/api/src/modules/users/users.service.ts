@@ -1,4 +1,4 @@
-import { Profile, UserSummary } from "@lume/shared";
+import type { Profile, UserSummary } from "@lume/shared";
 import { Injectable } from "@nestjs/common";
 import { ApiError } from "../../common/errors";
 import { PrismaService } from "../../infra/prisma.service";

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@lume/ui";
 import { useState } from "react";
 import { api } from "@/lib/client";
 
@@ -27,14 +28,14 @@ export function FollowButton({ handle, initialFollowing, signedIn }: Props) {
   }
 
   return (
-    <button
+    <Button
       type="button"
-      className="btn"
-      data-variant={following ? "ghost" : undefined}
+      variant={following ? "ghost" : "primary"}
       onClick={toggle}
-      disabled={busy}
+      loading={busy}
+      className="btn"
     >
       {following ? "Following" : "Follow"}
-    </button>
+    </Button>
   );
 }

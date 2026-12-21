@@ -837,7 +837,7 @@ function emitKotlin(model, emitted) {
 package run.lume.design
 
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -848,7 +848,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 data class LumeSpring(val stiffness: Float, val dampingRatio: Float, val settleMs: Long) {
-    fun <T> spec(): Spring<T> = spring(dampingRatio = dampingRatio, stiffness = stiffness)
+    fun spec(): AnimationSpec<Float> = spring(dampingRatio = dampingRatio, stiffness = stiffness)
 }
 
 data class LumeShadow(val y: Dp, val blur: Dp, val alpha: Float)

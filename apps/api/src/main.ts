@@ -1,8 +1,8 @@
-import { StoragePort } from "@lume/storage";
+import type { StoragePort } from "@lume/storage";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppModule } from "./app.module";
 import { ApiExceptionFilter } from "./common/errors";
 import { config } from "./config";

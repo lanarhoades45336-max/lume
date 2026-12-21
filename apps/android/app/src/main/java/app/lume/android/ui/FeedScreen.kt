@@ -50,8 +50,8 @@ fun FeedScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             else -> LazyColumn(
-                contentPadding = PaddingValues(LumeTokens.Spacing.s4.dp),
-                verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s5.dp),
+                contentPadding = PaddingValues(LumeTokens.Spacing.s4),
+                verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s5),
             ) {
                 items(posts, key = { it.id }) { post ->
                     PostCard(post = post)

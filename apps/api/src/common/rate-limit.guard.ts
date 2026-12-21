@@ -1,6 +1,6 @@
 import { type CanActivate, type ExecutionContext, Injectable, SetMetadata } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { FastifyRequest } from "fastify";
+import type { FastifyRequest } from "fastify";
 import { RedisService } from "../infra/redis.service";
 import { ApiError } from "./errors";
 

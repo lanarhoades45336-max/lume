@@ -1,4 +1,5 @@
 import { Nav } from "@/components/Nav";
+import { WelcomeToast } from "@/components/WelcomeToast";
 import { currentUser } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -9,6 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="main">
         <div className="main-inner">{children}</div>
       </main>
+      <WelcomeToast />
     </div>
   );
 }

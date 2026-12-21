@@ -2,7 +2,7 @@ import { searchQuerySchema } from "@lume/shared";
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { MaybeUser, OptionalAuthGuard } from "../../common/auth.guard";
 import { parseBody } from "../../common/zod";
-import { AccessClaims } from "../auth/tokens.service";
+import type { AccessClaims } from "../auth/tokens.service";
 import { SearchService } from "./search.service";
 
 @Controller("v1")

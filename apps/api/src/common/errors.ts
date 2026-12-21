@@ -1,5 +1,5 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus } from "@nestjs/common";
-import { FastifyReply } from "fastify";
+import type { FastifyReply } from "fastify";
 import { ZodError } from "zod";
 
 /** Every failure carries a stable code so clients can branch without parsing prose. */
@@ -58,10 +58,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const reply = host.switchToHttp().getResponse<FastifyReply>();
 
     if (exception instanceof ApiError) {
-      reply
-        .status(exception.status)
-        .header("content-type", "application/json; charset=utf-8")
-        .send({ code: exception.code, message: exception.message, details: exception.details });
+      const retryAfter = exception.details?.retryAfter;
+      reply.status(exception.status).header("content-type", "application/json; charset=utf-8");
+      if (typeof retryAfter === "number") reply.header("retry-after", String(retryAfter));
+      reply.send({
+        code: exception.code,
+        message: exception.message,
+        details: exception.details,
+      });
       return;
     }
 

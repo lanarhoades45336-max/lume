@@ -11,12 +11,13 @@ import {
   publishTarget,
 } from "@lume/shared";
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { ApiError } from "../../common/errors";
 import { assertUuid } from "../../common/id";
 import { storageUrl } from "../../common/urls";
 import { PrismaService } from "../../infra/prisma.service";
 import { QueueService } from "../../infra/queue.service";
+import { composeFromRow } from "../media/compose";
 
 export const POST_INCLUDE = {
   author: { select: { id: true, handle: true, displayName: true, avatarMediaId: true } },
@@ -64,6 +65,7 @@ export class PostsService {
           bitrateKbps: variant.bitrateKbps,
           playlistUrl: `/v1/media/${media.id}/${variant.name}.m3u8`,
         })),
+        compose: composeFromRow(media),
       })),
       likeCount: row.likeCount,
       commentCount: row.commentCount,
@@ -72,7 +74,21 @@ export class PostsService {
     };
   }
 
-  async create(authorId: string, input: CreatePostInput): Promise<PostDto> {
+  async create(
+    authorId: string,
+    input: CreatePostInput,
+    idempotencyKey?: string,
+  ): Promise<PostDto> {
+    const key = idempotencyKey?.trim() || null;
+    if (key && key.length > 200) throw ApiError.validation({ idempotencyKey: "too_long" });
+    if (key) {
+      const existing = await this.prisma.post.findFirst({
+        where: { authorId, idempotencyKey: key },
+        include: POST_INCLUDE,
+      });
+      if (existing) return this.toDto(existing, authorId);
+    }
+
     const media = await this.prisma.mediaAsset.findMany({
       where: { id: { in: input.mediaIds }, ownerId: authorId },
       select: { id: true, kind: true, status: true },
@@ -93,32 +109,45 @@ export class PostsService {
     const caption = cleanCaption(input.caption);
     const { hashtags } = parseCaption(caption);
 
-    const post = await this.prisma.$transaction(async (tx) => {
-      const created = await tx.post.create({
-        data: {
-          authorId,
-          caption,
-          altText: input.altText,
-          visibility: input.visibility,
-          state,
-          media: {
-            create: input.mediaIds.map((mediaId, position) => ({ mediaId, position })),
+    const post = await this.prisma
+      .$transaction(async (tx) => {
+        const created = await tx.post.create({
+          data: {
+            authorId,
+            caption,
+            altText: input.altText,
+            idempotencyKey: key,
+            visibility: input.visibility,
+            state,
+            media: {
+              create: input.mediaIds.map((mediaId, position) => ({ mediaId, position })),
+            },
           },
-        },
-        select: { id: true },
-      });
-
-      for (const tag of hashtags) {
-        const hashtag = await tx.hashtag.upsert({
-          where: { tag },
-          create: { tag, postCount: 1 },
-          update: { postCount: { increment: 1 } },
           select: { id: true },
         });
-        await tx.postHashtag.create({ data: { postId: created.id, hashtagId: hashtag.id } });
-      }
-      return created;
-    });
+
+        for (const tag of hashtags) {
+          const hashtag = await tx.hashtag.upsert({
+            where: { tag },
+            create: { tag, postCount: 1 },
+            update: { postCount: { increment: 1 } },
+            select: { id: true },
+          });
+          await tx.postHashtag.create({ data: { postId: created.id, hashtagId: hashtag.id } });
+        }
+        return created;
+      })
+      .catch(async (cause: unknown) => {
+        if (key && (cause as { code?: string }).code === "P2002") {
+          const existing = await this.prisma.post.findFirst({
+            where: { authorId, idempotencyKey: key },
+            include: POST_INCLUDE,
+          });
+          if (existing) return existing;
+        }
+        throw cause;
+      });
+    if ("author" in post) return this.toDto(post, authorId);
 
     const row = await this.prisma.post.findUniqueOrThrow({
       where: { id: post.id },

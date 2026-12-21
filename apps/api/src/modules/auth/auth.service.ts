@@ -1,5 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { checkHandle, type LoginInput, type RegisterInput, type UserSummary } from "@lume/shared";
+import {
+  checkHandle,
+  HANDLE_PROBLEM_MESSAGES,
+  type HandleProblem,
+  type LoginInput,
+  normalizeHandle,
+  type RegisterInput,
+  type UserSummary,
+} from "@lume/shared";
 import { Injectable } from "@nestjs/common";
 import argon2 from "argon2";
 import { ApiError } from "../../common/errors";
@@ -11,12 +19,73 @@ export type AuthResult = { accessToken: string; refreshToken: string; user: User
 
 const USER_SELECT = { id: true, handle: true, displayName: true, avatarMediaId: true } as const;
 
+export type HandleAvailability = {
+  handle: string;
+  available: boolean;
+  problem: HandleProblem | null;
+  message: string | null;
+  suggestions: string[];
+};
+
+function suggestionSeeds(raw: string): string[] {
+  const normalized = normalizeHandle(raw)
+    .replace(/[^a-z0-9_]/g, "")
+    .replace(/^_+/, "")
+    .slice(0, 18);
+  const stem = normalized.length >= 2 ? normalized : "light";
+  return [`${stem}_01`, `${stem}_02`, `${stem}_frames`]
+    .map((candidate) => checkHandle(candidate))
+    .filter((candidate) => candidate.ok)
+    .map((candidate) => candidate.handle);
+}
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokensService,
   ) {}
+
+  async handleAvailability(raw: string): Promise<HandleAvailability> {
+    const check = checkHandle(raw);
+    if (!check.ok) {
+      return {
+        handle: normalizeHandle(raw),
+        available: false,
+        problem: check.problem,
+        message: HANDLE_PROBLEM_MESSAGES[check.problem],
+        suggestions: suggestionSeeds(raw),
+      };
+    }
+
+    const existing = await this.prisma.user.findUnique({
+      where: { handle: check.handle },
+      select: { handle: true },
+    });
+    if (!existing) {
+      return {
+        handle: check.handle,
+        available: true,
+        problem: null,
+        message: null,
+        suggestions: [],
+      };
+    }
+
+    const candidates = suggestionSeeds(check.handle);
+    const taken = await this.prisma.user.findMany({
+      where: { handle: { in: candidates } },
+      select: { handle: true },
+    });
+    const takenHandles = new Set(taken.map((row) => row.handle));
+    return {
+      handle: check.handle,
+      available: false,
+      problem: null,
+      message: "That handle is taken.",
+      suggestions: candidates.filter((candidate) => !takenHandles.has(candidate)),
+    };
+  }
 
   async register(
     input: RegisterInput,

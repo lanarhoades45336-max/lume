@@ -6,7 +6,9 @@ coverage
 .env
 .env.local
 *.log
-storage/
+*.tsbuildinfo
+fixtures/.*
+/storage/
 tmp/
 .astro
 playwright-report
@@ -20,3 +22,9 @@ apps/android/.gradle/
 apps/android/app/build/
 apps/ios/build/
 .openhands/
+apps/api/storage/
+
+storybook-static
+apps/web/public/icons/
+
+.lighthouseci/

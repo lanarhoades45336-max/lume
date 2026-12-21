@@ -1,6 +1,7 @@
 "use client";
 
 import type { UserSummary } from "@lume/shared";
+import { Button, LinkButton } from "@lume/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -66,31 +67,46 @@ export function Nav({ user }: { user: UserSummary | null }) {
                   </span>
                 </span>
               </Link>
-              <button
-                className="btn"
-                data-variant="ghost"
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={signOut}
-                disabled={busy}
+                loading={busy}
+                className="btn"
               >
                 Sign out
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <Link href="/login" className="btn" data-variant="ghost">
+              <LinkButton href="/login" variant="ghost" className="btn">
                 Sign in
-              </Link>
-              <Link href="/register" className="btn">
+              </LinkButton>
+              <LinkButton href="/register" className="btn">
                 Join Lume
-              </Link>
+              </LinkButton>
             </>
           )}
         </div>
       </aside>
 
       <nav className="mobile-bar" aria-label="Primary">
-        {LINKS.map(({ href, label, icon: Icon }) => (
+        {LINKS.slice(0, 2).map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="nav-link"
+            data-active={isActive(href)}
+            aria-label={label}
+          >
+            <Icon />
+            <span>{label}</span>
+          </Link>
+        ))}
+        <Link href="/upload" className="capture-fab" data-capture="fab" aria-label="Create a post">
+          <PlusIcon />
+        </Link>
+        {LINKS.slice(2).map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}

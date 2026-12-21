@@ -15,6 +15,27 @@ export type MediaVariant = {
   playlistUrl: string;
 };
 
+export type ComposeSpec = {
+  aspect: "1:1" | "4:5" | "9:16" | "16:9";
+  offsetX: number;
+  offsetY: number;
+  lut: "neutral" | "ember" | "halo" | "fade" | "mono" | "dusk";
+  adjustments: {
+    exposure: number;
+    contrast: number;
+    saturation: number;
+    vignette: number;
+  };
+  text: {
+    text: string;
+    x: number;
+    y: number;
+    size: number;
+    color: string;
+  } | null;
+  music: "first-light" | "low-tide" | "night-walk" | null;
+};
+
 export type MediaAsset = {
   id: string;
   kind: "image" | "video";
@@ -27,6 +48,7 @@ export type MediaAsset = {
   dominantColor: string | null;
   hlsUrl: string | null;
   variants: MediaVariant[];
+  compose: ComposeSpec | null;
 };
 
 export type Post = {

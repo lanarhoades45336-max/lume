@@ -57,6 +57,40 @@ export const reportSchema = z.object({
   detail: z.string().trim().max(1000).optional(),
 });
 
+export const cropSchema = z.enum(CROP_PRESETS);
+
+export const LUT_NAMES = ["neutral", "ember", "halo", "fade", "mono", "dusk"] as const;
+export const MUSIC_IDS = ["first-light", "low-tide", "night-walk"] as const;
+
+export const composeSchema = z.object({
+  aspect: cropSchema.default("4:5"),
+  offsetX: z.number().min(-1).max(1).default(0),
+  offsetY: z.number().min(-1).max(1).default(0),
+  lut: z.enum(LUT_NAMES).default("neutral"),
+  adjustments: z
+    .object({
+      exposure: z.number().min(-2).max(2).default(0),
+      contrast: z.number().min(-1).max(1).default(0),
+      saturation: z.number().min(-1).max(1).default(0),
+      vignette: z.number().min(0).max(1).default(0),
+    })
+    .default({ exposure: 0, contrast: 0, saturation: 0, vignette: 0 }),
+  text: z
+    .object({
+      text: z.string().trim().min(1).max(120),
+      x: z.number().min(0).max(1).default(0.5),
+      y: z.number().min(0).max(1).default(0.82),
+      size: z.number().min(0.02).max(0.2).default(0.06),
+      color: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/)
+        .default("#ffffff"),
+    })
+    .nullable()
+    .optional(),
+  music: z.enum(MUSIC_IDS).nullable().optional(),
+});
+
 export const mediaInitSchema = z.object({
   kind: z.enum(["image", "video"]),
   mime: z.string().min(3).max(120),
@@ -74,6 +108,7 @@ export const mediaInitSchema = z.object({
     .optional(),
   width: z.number().int().positive().max(8192).optional(),
   height: z.number().int().positive().max(8192).optional(),
+  compose: composeSchema.optional(),
 });
 
 export const feedQuerySchema = z.object({
@@ -88,13 +123,12 @@ export const searchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(30).default(12),
 });
 
-export const cropSchema = z.enum(CROP_PRESETS);
-
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type CommentInput = z.infer<typeof commentSchema>;
 export type ReportInput = z.infer<typeof reportSchema>;
 export type MediaInitInput = z.infer<typeof mediaInitSchema>;
+export type ComposeInput = z.infer<typeof composeSchema>;
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
 export type SearchQuery = z.infer<typeof searchQuerySchema>;

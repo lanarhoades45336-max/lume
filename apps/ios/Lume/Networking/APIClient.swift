@@ -102,8 +102,8 @@ actor APIClient {
         try await send("/v1/users/\(handle)/follow", method: following ? "POST" : "DELETE", body: Optional<EmptyResponse>.none)
     }
 
-    func initUpload(_ init: UploadInit) async throws -> UploadSession {
-        try await send("/v1/media/uploads", method: "POST", body: init)
+    func initUpload(_ payload: UploadInit) async throws -> UploadSession {
+        try await send("/v1/media/uploads", method: "POST", body: payload)
     }
 
     func uploadPart(uploadId: String, part: Int, data: Data) async throws {
@@ -159,8 +159,8 @@ actor APIClient {
         guard let http = response as? HTTPURLResponse else { throw APIError.server("No response") }
         if http.statusCode == 401 { throw APIError.unauthorized }
         guard (200..<300).contains(http.statusCode) else {
-            let message = (try? JSONDecoder().decode(APIErrorBody.self, from: data).message) ?? "Request failed (\(http.statusCode))"
-            throw APIError.server(message)
+            let decoded = try? JSONDecoder().decode(APIErrorBody.self, from: data)
+            throw APIError.server(decoded?.message ?? "Request failed (\(http.statusCode))")
         }
         if T.self == EmptyResponse.self, let empty = EmptyResponse() as? T { return empty }
         return try decoder.decode(T.self, from: data)

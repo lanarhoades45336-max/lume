@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           just the work people chose to share.
         </p>
       </section>
-      <section className="auth-panel">{children}</section>
+      <main className="auth-panel">{children}</main>
     </div>
   );
 }

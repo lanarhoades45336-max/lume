@@ -52,16 +52,16 @@ fun PostCard(post: Post, onOpen: () -> Unit = {}) {
     val media = post.media.firstOrNull()
 
     Surface(
-        shape = RoundedCornerShape(LumeTokens.Radius.lg.dp),
+        shape = RoundedCornerShape(LumeTokens.Radius.lg),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
             Row(
-                modifier = Modifier.padding(LumeTokens.Spacing.s4.dp),
+                modifier = Modifier.padding(LumeTokens.Spacing.s4),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s3.dp),
+                horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s3),
             ) {
                 Box(
                     modifier = Modifier
@@ -113,8 +113,8 @@ fun PostCard(post: Post, onOpen: () -> Unit = {}) {
             }
 
             Row(
-                modifier = Modifier.padding(horizontal = LumeTokens.Spacing.s4.dp, vertical = LumeTokens.Spacing.s3.dp),
-                horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s5.dp),
+                modifier = Modifier.padding(horizontal = LumeTokens.Spacing.s4, vertical = LumeTokens.Spacing.s3),
+                horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s5),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -155,7 +155,7 @@ fun PostCard(post: Post, onOpen: () -> Unit = {}) {
 
             Text(
                 text = post.caption,
-                modifier = Modifier.padding(start = LumeTokens.Spacing.s4.dp, end = LumeTokens.Spacing.s4.dp, bottom = LumeTokens.Spacing.s4.dp),
+                modifier = Modifier.padding(start = LumeTokens.Spacing.s4, end = LumeTokens.Spacing.s4, bottom = LumeTokens.Spacing.s4),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

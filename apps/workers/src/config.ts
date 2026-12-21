@@ -17,6 +17,8 @@ const schema = z.object({
   MEDIA_CONCURRENCY: z.coerce.number().int().positive().default(2),
   FFMPEG_PATH: z.string().default("ffmpeg"),
   FFPROBE_PATH: z.string().default("ffprobe"),
+  MUSIC_DIR: z.string().default("../web/public/music"),
+  FONT_PATH: z.string().default("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
 });
 
 export type WorkerConfig = z.infer<typeof schema>;
