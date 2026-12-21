@@ -33,7 +33,11 @@
     "verify:a11y": "node tools/verify-a11y.mjs",
     "verify:perf": "node tools/verify-perf.mjs",
     "size": "size-limit",
-    "lighthouse": "lhci autorun --config=lighthouserc.js"
+    "lighthouse": "lhci autorun --config=lighthouserc.js",
+    "verify:onboarding": "node tools/verify-onboarding.mjs",
+    "verify:inp": "node tools/verify-inp.mjs",
+    "verify:grid": "node tools/verify-grid.mjs",
+    "verify:capture": "node tools/verify-capture.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.4",

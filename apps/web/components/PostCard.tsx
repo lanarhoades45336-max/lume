@@ -52,6 +52,7 @@ export function PostCard({
     <article
       className="card post"
       data-post-id={post.id}
+      data-transition="fade-scale"
       style={{ animationDuration: `${durations.slow}ms` }}
     >
       <header className="post-head">

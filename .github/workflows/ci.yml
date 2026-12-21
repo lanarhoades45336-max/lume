@@ -109,6 +109,26 @@ jobs:
             cat .run/*.log || true
             exit 1
           fi
+          if ! pnpm verify:onboarding; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:inp; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:grid; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:capture; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
           if ! pnpm verify:a11y; then
             echo "--- runtime logs ---"
             cat .run/*.log || true

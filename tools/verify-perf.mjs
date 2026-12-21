@@ -79,11 +79,14 @@ await page.evaluate(() => {
     for (const entry of list.getEntries()) globalThis.__inpDurations.push(entry.duration);
   }).observe({ type: "event", buffered: true, durationThreshold: 16 });
 });
-await page.locator("h1").first().click();
-await page.waitForTimeout(150);
-const inpProbe = await page.evaluate(() =>
-  globalThis.__inpDurations.length ? Math.max(...globalThis.__inpDurations) : 0,
-);
+const inpTarget = page.locator("[data-theme-toggle], [data-liked], button").first();
+if ((await inpTarget.count()) === 0) throw new Error("perf gate needs a control with a handler");
+await inpTarget.click();
+await page.waitForTimeout(250);
+const inp = await page.evaluate(() => ({
+  durations: globalThis.__inpDurations,
+}));
+const inpProbe = inp.durations.length ? Math.max(...inp.durations) : null;
 
 const { metrics } = await cdp.send("Performance.getMetrics");
 const metric = (name) => metrics.find((entry) => entry.name === name)?.value ?? 0;
@@ -92,17 +95,18 @@ const scriptSeconds = metric("ScriptDuration");
 
 const checks = [
   ["p95 RAF", webVitals.p95, 20, "ms"],
-  ["LCP", webVitals.lcp, 2500, "ms"],
-  ["CLS", webVitals.cls, 0.1, ""],
+  ["LCP", webVitals.lcp, 1500, "ms"],
+  ["CLS", webVitals.cls, 0.02, ""],
   ["TBT", webVitals.tbt, 200, "ms"],
-  ["INP probe", inpProbe, 200, "ms"],
+  ["INP probe", inpProbe, 100, "ms"],
 ];
-let failed = false;
+let failed = inp.durations.length === 0;
+console.log(`${failed ? "FAIL" : "PASS"} INP entries=${inp.durations.length} (needs at least one)`);
 for (const [name, value, limit, unit] of checks) {
-  const ok = value <= limit;
+  const ok = typeof value === "number" && value <= limit;
   if (!ok) failed = true;
   console.log(
-    `${ok ? "PASS" : "FAIL"} ${name}=${value.toFixed(2)}${unit} (budget ${limit}${unit})`,
+    `${ok ? "PASS" : "FAIL"} ${name}=${typeof value === "number" ? value.toFixed(2) : "none"}${unit} (budget ${limit}${unit})`,
   );
 }
 
@@ -113,7 +117,7 @@ console.log(
   `RAF p50=${webVitals.p50.toFixed(2)}ms p95=${webVitals.p95.toFixed(2)}ms max=${webVitals.max.toFixed(2)}ms over ${webVitals.frames} frames while scrolling ${webVitals.scrolled}px`,
 );
 console.log(
-  `Long tasks=${webVitals.longTasks}, total blocking ${webVitals.tbt.toFixed(1)}ms, INP probe=${inpProbe.toFixed(1)}ms`,
+  `Long tasks=${webVitals.longTasks}, total blocking ${webVitals.tbt.toFixed(1)}ms, INP probe=${typeof inpProbe === "number" ? inpProbe.toFixed(1) : "none"}ms`,
 );
 
 await browser.close();

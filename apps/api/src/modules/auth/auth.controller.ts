@@ -1,15 +1,21 @@
 import { loginSchema, refreshSchema, registerSchema } from "@lume/shared";
-import { Body, Controller, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import { RateLimit, RateLimitGuard } from "../../common/rate-limit.guard";
 import { parseBody } from "../../common/zod";
-import type { AuthResult } from "./auth.service";
+import type { AuthResult, HandleAvailability } from "./auth.service";
 import { AuthService } from "./auth.service";
 
 @Controller("v1/auth")
 @UseGuards(RateLimitGuard)
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @Get("handle/:handle")
+  @RateLimit({ scope: "handle", limit: 120, windowSeconds: 60 })
+  handle(@Param("handle") handle: string): Promise<HandleAvailability> {
+    return this.auth.handleAvailability(handle);
+  }
 
   @Post("register")
   @RateLimit({ scope: "register", limit: 20, windowSeconds: 3600 })

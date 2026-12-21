@@ -7,8 +7,9 @@ module.exports = {
         "http://127.0.0.1:12000/login",
         "http://127.0.0.1:12000/offline",
       ],
-      numberOfRuns: 1,
+      numberOfRuns: 3,
       settings: {
+        configPath: "./tools/lighthouse.config.cjs",
         preset: "desktop",
         chromeFlags: "--headless=new --no-sandbox --disable-dev-shm-usage",
         onlyCategories: ["performance", "accessibility", "best-practices", "seo"],
@@ -16,13 +17,11 @@ module.exports = {
     },
     assert: {
       assertions: {
-        "largest-contentful-paint": ["error", { maxNumericValue: 2500 }],
-        "cumulative-layout-shift": ["error", { maxNumericValue: 0.1 }],
-        // Navigation mode cannot collect INP; tools/verify-perf.mjs enforces the 200 ms
-        // budget with a real interaction/RAF probe. Keep the budget visible here as a warning.
-        "interaction-to-next-paint": ["warn", { maxNumericValue: 200 }],
+        "largest-contentful-paint": ["error", { maxNumericValue: 1500 }],
+        "cumulative-layout-shift": ["error", { maxNumericValue: 0.02 }],
+        "interaction-to-next-paint": ["error", { maxNumericValue: 100 }],
         "total-blocking-time": ["error", { maxNumericValue: 200 }],
-        interactive: ["error", { maxNumericValue: 3500 }],
+        interactive: ["error", { maxNumericValue: 1500 }],
         "categories:accessibility": ["error", { minScore: 0.9 }],
       },
     },

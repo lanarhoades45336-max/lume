@@ -91,7 +91,22 @@ export function Nav({ user }: { user: UserSummary | null }) {
       </aside>
 
       <nav className="mobile-bar" aria-label="Primary">
-        {LINKS.map(({ href, label, icon: Icon }) => (
+        {LINKS.slice(0, 2).map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="nav-link"
+            data-active={isActive(href)}
+            aria-label={label}
+          >
+            <Icon />
+            <span>{label}</span>
+          </Link>
+        ))}
+        <Link href="/upload" className="capture-fab" data-capture="fab" aria-label="Create a post">
+          <PlusIcon />
+        </Link>
+        {LINKS.slice(2).map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}

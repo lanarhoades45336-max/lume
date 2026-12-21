@@ -32,9 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script
-          // Sets the token scheme before paint so the first frame matches the OS preference.
+          // Restores the chosen scheme before paint; falls back to the OS preference.
           dangerouslySetInnerHTML={{
-            __html: `document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";`,
+            __html: `try{var saved=localStorage.getItem("lume-theme");document.documentElement.dataset.theme=saved==="light"||saved==="dark"?saved:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}`,
           }}
         />
       </head>

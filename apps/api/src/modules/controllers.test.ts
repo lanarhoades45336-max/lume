@@ -17,8 +17,10 @@ describe("controllers", () => {
       login: vi.fn(async () => ({ accessToken: "a" })),
       refresh: vi.fn(async () => ({ accessToken: "a" })),
       logout: vi.fn(async () => undefined),
+      handleAvailability: vi.fn(async () => ({ handle: "ada", available: true })),
     };
     const controller = new AuthController(auth as never);
+    await controller.handle("ada");
     await controller.register(
       {
         email: "ada@lume.app",
@@ -32,6 +34,7 @@ describe("controllers", () => {
     await controller.refresh({ refreshToken: "x".repeat(32) }, request);
     await controller.logout({ refreshToken: "x".repeat(32) });
     expect(auth.register).toHaveBeenCalled();
+    expect(auth.handleAvailability).toHaveBeenCalledWith("ada");
     expect(auth.logout).toHaveBeenCalled();
   });
 

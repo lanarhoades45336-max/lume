@@ -25,6 +25,7 @@ const MAX_VIDEO = 512 * 1024 * 1024;
 export function Uploader() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const flushing = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -192,7 +193,7 @@ export function Uploader() {
   const busy = phase === "uploading" || phase === "finishing" || phase === "processing";
 
   return (
-    <div className="form" data-phase={phase} data-draft-state={draftState}>
+    <div className="form" data-composer="upload" data-phase={phase} data-draft-state={draftState}>
       <div
         className="drop"
         role="group"
@@ -216,18 +217,40 @@ export function Uploader() {
           hidden
           onChange={(event) => choose(event.target.files?.[0] ?? null)}
         />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          data-camera-input
+          onChange={(event) => choose(event.target.files?.[0] ?? null)}
+        />
         <strong>{file ? file.name : "Drop a photo or video"}</strong>
-        <Button
-          type="button"
-          variant="ghost"
-          className="btn"
-          onClick={(event) => {
-            event.stopPropagation();
-            inputRef.current?.click();
-          }}
-        >
-          Choose a file
-        </Button>
+        <div className="row">
+          <Button
+            type="button"
+            variant="ghost"
+            className="btn"
+            onClick={(event) => {
+              event.stopPropagation();
+              inputRef.current?.click();
+            }}
+          >
+            Choose a file
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="btn"
+            onClick={(event) => {
+              event.stopPropagation();
+              cameraRef.current?.click();
+            }}
+          >
+            Take a photo
+          </Button>
+        </div>
         <span className="muted">
           {file
             ? `${(file.size / 1024 / 1024).toFixed(1)} MB`

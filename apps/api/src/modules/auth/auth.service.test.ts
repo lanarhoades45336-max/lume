@@ -38,11 +38,19 @@ function createPrisma() {
         }
         return null;
       }),
-      findUnique: vi.fn(async ({ where }: { where: { email?: string; id?: string } }) => {
-        for (const user of users.values()) {
-          if (where.email === user.email || where.id === user.id) return user;
-        }
-        return null;
+      findUnique: vi.fn(
+        async ({ where }: { where: { email?: string; id?: string; handle?: string } }) => {
+          for (const user of users.values()) {
+            if (where.email === user.email || where.id === user.id || where.handle === user.handle)
+              return user;
+          }
+          return null;
+        },
+      ),
+      findMany: vi.fn(async ({ where }: { where: { handle: { in: string[] } } }) => {
+        return [...users.values()]
+          .filter((user) => where.handle.in.includes(user.handle))
+          .map((user) => ({ handle: user.handle }));
       }),
       create: vi.fn(async ({ data }: { data: Record<string, string> }) => {
         const user = { ...USER, email: data.email ?? "", passwordHash: data.passwordHash ?? "" };
@@ -159,6 +167,28 @@ describe("AuthService", () => {
         undefined,
       ),
     ).rejects.toMatchObject({ code: "validation_error" });
+  });
+
+  it("checks handle availability and suggests valid alternatives", async () => {
+    await expect(service.handleAvailability("new_handle")).resolves.toMatchObject({
+      available: true,
+      problem: null,
+      suggestions: [],
+    });
+    await expect(service.handleAvailability("ada")).resolves.toMatchObject({
+      available: false,
+      problem: null,
+      suggestions: ["ada_01", "ada_02", "ada_frames"],
+    });
+    await expect(service.handleAvailability("lume")).resolves.toMatchObject({
+      available: false,
+      problem: "reserved",
+      suggestions: ["lume_01", "lume_02", "lume_frames"],
+    });
+    await expect(service.handleAvailability("x")).resolves.toMatchObject({
+      available: false,
+      problem: "too_short",
+    });
   });
 
   it("logs in with the right password and rejects the wrong one", async () => {

@@ -59,7 +59,7 @@ export function FeedList({ initialPage, signedIn }: Props) {
 
   return (
     <PullToRefresh onRefresh={refresh}>
-      <div className="feed" data-feed-count={posts.length}>
+      <div className="feed" data-feed-count={posts.length} data-grid="adaptive">
         {posts.map((post, index) => (
           <div className="feed-item" key={post.id}>
             <PostCard post={post} signedIn={signedIn} priority={index === 0} />
