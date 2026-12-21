@@ -8,7 +8,7 @@ coverage
 *.log
 *.tsbuildinfo
 fixtures/.*
-storage/
+/storage/
 tmp/
 .astro
 playwright-report
@@ -22,3 +22,4 @@ apps/android/.gradle/
 apps/android/app/build/
 apps/ios/build/
 .openhands/
+apps/api/storage/

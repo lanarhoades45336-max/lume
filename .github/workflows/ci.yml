@@ -60,6 +60,8 @@ jobs:
           pnpm --filter @lume/api-client build
           pnpm --filter @lume/motion build
           pnpm --filter @lume/design-tokens build
+      - name: Generate Prisma client
+        run: pnpm --filter @lume/api exec prisma generate
       - name: Typecheck
         run: pnpm typecheck
       - name: Unit tests
