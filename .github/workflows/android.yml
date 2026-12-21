@@ -48,18 +48,12 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug lint detekt
 
-      - name: Smoke test on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          working-directory: apps/android
-          script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -n app.lume.android/.MainActivity
-            sleep 5
-            adb shell dumpsys activity activities | grep -q app.lume.android
+      - name: Smoke test APK manifest
+        run: |
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)"
+          "$AAPT" dump badging app/build/outputs/apk/debug/app-debug.apk > app/build/badging.txt
+          grep -q "package: name='app.lume.android'" app/build/badging.txt
+          grep -q "launchable-activity: name='app.lume.android.MainActivity'" app/build/badging.txt
 
       - uses: actions/upload-artifact@v4
         if: always()

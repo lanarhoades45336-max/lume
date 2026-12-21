@@ -49,6 +49,13 @@ jobs:
           xcrun simctl list runtimes
           ls /Applications | grep -i xcode
 
+      - name: Create simulator
+        run: |
+          UDID=$(xcrun simctl create "Lume iPhone 16" \
+            com.apple.CoreSimulator.SimDeviceType.iPhone-16 \
+            com.apple.CoreSimulator.SimRuntime.iOS-18-5)
+          echo "SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
+
       - name: Build and test
         run: |
           set -o pipefail
@@ -57,7 +64,7 @@ jobs:
           xcodebuild \
             -project Lume.xcodeproj \
             -scheme Lume \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             -derivedDataPath build \
             -resultBundlePath build/Lume.xcresult \
             CODE_SIGNING_ALLOWED=NO \
