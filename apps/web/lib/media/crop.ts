@@ -59,7 +59,12 @@ export function snapPixels(value: number, sourceSize: number, tolerance = 2): nu
   return Math.min(sourceSize, Math.max(0, Math.round(value)));
 }
 
-export function outputSize(width: number, height: number, aspect: Aspect, longEdge = 1440): {
+export function outputSize(
+  width: number,
+  height: number,
+  aspect: Aspect,
+  longEdge = 1440,
+): {
   width: number;
   height: number;
 } {

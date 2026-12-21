@@ -2,7 +2,13 @@
 
 import type { Adjustments } from "@/lib/media/types";
 
-const CONTROLS: Array<{ key: keyof Adjustments; label: string; min: number; max: number; step: number }> = [
+const CONTROLS: Array<{
+  key: keyof Adjustments;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+}> = [
   { key: "exposure", label: "Exposure", min: -2, max: 2, step: 0.05 },
   { key: "contrast", label: "Contrast", min: -1, max: 1, step: 0.05 },
   { key: "saturation", label: "Saturation", min: -1, max: 1, step: 0.05 },

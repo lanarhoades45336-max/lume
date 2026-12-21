@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@lume/ui";
 import type { TextOverlay as TextSpec } from "@/lib/media/types";
 
 const COLORS = ["#ffffff", "#f6e7c1", "#ffd166", "#ff8a7a", "#9ad7ff"];
@@ -16,19 +17,16 @@ export function TextOverlay({
   return (
     <fieldset className="compose-group">
       <legend>Text</legend>
-      <label className="field">
-        <span>Caption on the frame</span>
-        <input
-          className="input"
-          maxLength={120}
-          placeholder="A line of light"
-          value={current.text}
-          onChange={(event) => {
-            const text = event.target.value;
-            onChange(text.trim() ? { ...current, text } : null);
-          }}
-        />
-      </label>
+      <Input
+        label="Caption on the frame"
+        maxLength={120}
+        placeholder="A line of light"
+        value={current.text}
+        onChange={(event) => {
+          const text = event.target.value;
+          onChange(text.trim() ? { ...current, text } : null);
+        }}
+      />
       {value ? (
         <div className="row">
           <label className="slider">
@@ -44,6 +42,7 @@ export function TextOverlay({
               onChange={(event) => onChange({ ...value, size: Number(event.target.value) })}
             />
           </label>
+          {/* biome-ignore lint/a11y/useSemanticElements: a compact swatch row, not a form section */}
           <div className="swatches" role="group" aria-label="Text colour">
             {COLORS.map((color) => (
               <button

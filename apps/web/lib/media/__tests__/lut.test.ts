@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LUTS, applyLut, transformPixel } from "../lut";
+import { applyLut, LUTS, transformPixel } from "../lut";
 import type { LutName } from "../types";
 
 const NAMES = Object.keys(LUTS) as LutName[];

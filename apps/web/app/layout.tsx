@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@lume/design-tokens/css";
+import "@lume/ui/styles.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

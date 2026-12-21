@@ -15,7 +15,9 @@
     "next": "^15.5.7",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "@lume/design-tokens": "workspace:*"
+    "@lume/design-tokens": "workspace:*",
+    "@lume/ui": "workspace:*",
+    "@lume/motion": "workspace:*"
   },
   "devDependencies": {
     "@lume/config": "workspace:*",

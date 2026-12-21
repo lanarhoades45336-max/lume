@@ -1,12 +1,14 @@
 "use client";
 
 import type { MediaAsset, Post } from "@lume/shared";
+import { Button, FormError, ProgressBar, Textarea } from "@lume/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Composer } from "@/components/compose/Composer";
 import { api } from "@/lib/client";
+import { prependPost } from "@/lib/feed-store";
 import { canvasToBlob, renderComposition } from "@/lib/media/render";
-import { DEFAULT_COMPOSE, type ComposeState } from "@/lib/media/types";
+import { type ComposeState, DEFAULT_COMPOSE } from "@/lib/media/types";
 
 type Session = {
   uploadId: string;
@@ -39,22 +41,6 @@ function probeVideo(file: File): Promise<{ durationMs: number; width: number; he
       reject(new Error("That video could not be read."));
     };
     video.src = url;
-  });
-}
-
-function probeImage(file: File): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve({ width: image.naturalWidth, height: image.naturalHeight });
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("That image could not be read."));
-    };
-    image.src = url;
   });
 }
 
@@ -121,7 +107,13 @@ export function Uploader() {
       let payload: { blob: Blob; mime: string; width: number; height: number; durationMs?: number };
       if (kind === "video") {
         const meta = await probeVideo(file);
-        payload = { blob: file, mime: file.type, width: meta.width, height: meta.height, durationMs: meta.durationMs };
+        payload = {
+          blob: file,
+          mime: file.type,
+          width: meta.width,
+          height: meta.height,
+          durationMs: meta.durationMs,
+        };
       } else {
         const image = new Image();
         image.src = preview;
@@ -148,7 +140,10 @@ export function Uploader() {
       let uploaded = 0;
       for (let part = 1; part <= session.partCount; part += 1) {
         const start = (part - 1) * session.partSize;
-        const blob = payload.blob.slice(start, Math.min(start + session.partSize, payload.blob.size));
+        const blob = payload.blob.slice(
+          start,
+          Math.min(start + session.partSize, payload.blob.size),
+        );
         const base = uploaded;
         await putPart(
           `/api/proxy/v1/media/uploads/${session.uploadId}/parts/${part}`,
@@ -172,6 +167,7 @@ export function Uploader() {
         body: JSON.stringify({ caption: caption.trim(), mediaIds: [session.mediaId] }),
       });
 
+      prependPost(post);
       setPhase("processing");
       for (let attempt = 0; attempt < 90; attempt += 1) {
         const media = await api<MediaAsset>(`/v1/media/${session.mediaId}`);
@@ -216,17 +212,17 @@ export function Uploader() {
           onChange={(event) => choose(event.target.files?.[0] ?? null)}
         />
         <strong>{file ? file.name : "Drop a photo or video"}</strong>
-        <button
-          className="btn"
+        <Button
           type="button"
-          data-variant="ghost"
+          variant="ghost"
+          className="btn"
           onClick={(event) => {
             event.stopPropagation();
             inputRef.current?.click();
           }}
         >
           Choose a file
-        </button>
+        </Button>
         <span className="muted">
           {file
             ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
@@ -245,29 +241,21 @@ export function Uploader() {
         />
       ) : null}
 
-      <label className="field">
-        <span>Caption</span>
-        <textarea
-          className="textarea"
-          value={caption}
-          maxLength={2200}
-          onChange={(event) => setCaption(event.target.value)}
-          placeholder="Tell the story behind this frame. #hashtags welcome."
-        />
-      </label>
+      <Textarea
+        label="Caption"
+        value={caption}
+        maxLength={2200}
+        onChange={(event) => setCaption(event.target.value)}
+        placeholder="Tell the story behind this frame. #hashtags welcome."
+      />
 
       {busy || phase === "error" ? (
         <div className="form">
-          <div
-            className="progress"
-            role="progressbar"
-            aria-label="Upload progress"
-            aria-valuenow={phase === "processing" ? 100 : progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <span style={{ width: `${phase === "processing" ? 100 : progress}%` }} />
-          </div>
+          <ProgressBar
+            label="Upload progress"
+            value={phase === "processing" ? 100 : progress}
+            max={100}
+          />
           <span className="muted">
             {phase === "uploading" ? `Uploading ${progress}%` : null}
             {phase === "finishing" ? "Assembling parts…" : null}
@@ -279,17 +267,17 @@ export function Uploader() {
         </div>
       ) : null}
 
-      {error ? <p className="form-error">{error}</p> : null}
+      {error ? <FormError>{error}</FormError> : null}
 
       <div className="row">
-        <button className="btn" type="button" onClick={publish} disabled={!file || busy}>
-          {busy ? "Working…" : "Publish"}
-        </button>
+        <Button type="button" onClick={publish} loading={busy} disabled={!file}>
+          Publish
+        </Button>
         {file && !busy ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
             className="btn"
-            data-variant="ghost"
             onClick={() => {
               setFile(null);
               setPreview((current) => {
@@ -301,7 +289,7 @@ export function Uploader() {
             }}
           >
             Clear
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

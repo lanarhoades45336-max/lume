@@ -1,6 +1,7 @@
 "use client";
 
 import type { UserSummary } from "@lume/shared";
+import { Button, LinkButton } from "@lume/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -66,24 +67,24 @@ export function Nav({ user }: { user: UserSummary | null }) {
                   </span>
                 </span>
               </Link>
-              <button
-                className="btn"
-                data-variant="ghost"
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={signOut}
-                disabled={busy}
+                loading={busy}
+                className="btn"
               >
                 Sign out
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <Link href="/login" className="btn" data-variant="ghost">
+              <LinkButton href="/login" variant="ghost" className="btn">
                 Sign in
-              </Link>
-              <Link href="/register" className="btn">
+              </LinkButton>
+              <LinkButton href="/register" className="btn">
                 Join Lume
-              </Link>
+              </LinkButton>
             </>
           )}
         </div>

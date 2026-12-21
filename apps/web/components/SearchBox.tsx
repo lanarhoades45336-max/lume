@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, Input } from "@lume/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -16,19 +17,17 @@ export function SearchBox({ initial = "" }: { initial?: string }) {
         router.push(`/explore?q=${encodeURIComponent(value.trim())}`);
       }}
     >
-      <input
-        className="input"
-        type="search"
-        name="q"
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        placeholder="Search people, captions, #tags"
-        aria-label="Search Lume"
-        style={{ flex: 1, minWidth: 200 }}
-      />
-      <button className="btn" type="submit">
-        Search
-      </button>
+      <span style={{ flex: 1, minWidth: 200 }}>
+        <Input
+          type="search"
+          name="q"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder="Search people, captions, #tags"
+          aria-label="Search Lume"
+        />
+      </span>
+      <Button type="submit">Search</Button>
     </form>
   );
 }

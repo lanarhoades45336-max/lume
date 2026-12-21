@@ -59,7 +59,9 @@ jobs:
           pnpm --filter @lume/storage build
           pnpm --filter @lume/api-client build
           pnpm --filter @lume/motion build
+          pnpm --filter @lume/ui build
           pnpm --filter @lume/design-tokens build
+          pnpm --filter @lume/ui build-storybook
       - name: Generate Prisma client
         run: pnpm --filter @lume/api exec prisma generate
       - name: Typecheck
@@ -71,6 +73,14 @@ jobs:
           pnpm --filter @lume/api exec prisma migrate deploy
           pnpm --filter @lume/api exec prisma generate
           pnpm db:seed
+      - name: UI packages are consumed
+        run: |
+          test "$(grep -r '@lume/ui' apps/web --include='*.tsx' --include='*.ts' | wc -l)" -ge 10
+          test "$(grep -r '@lume/motion' apps/web --include='*.tsx' --include='*.ts' | wc -l)" -ge 5
+          test -f packages/ui/dist/index.js
+          test -f packages/ui/dist/styles.css
+      - name: Install Chromium for browser gates
+        run: pnpm exec playwright install --with-deps chromium
       - name: Build apps
         run: |
           pnpm --filter @lume/api build
@@ -83,6 +93,11 @@ jobs:
           bash scripts/dev.sh web
           for i in $(seq 1 60); do curl -fsS localhost:12002/v1/health && break; sleep 2; done
           if ! pnpm verify; then
+            echo "--- runtime logs ---"
+            cat .run/*.log || true
+            exit 1
+          fi
+          if ! pnpm verify:feed; then
             echo "--- runtime logs ---"
             cat .run/*.log || true
             exit 1

@@ -22,6 +22,7 @@ type Props = {
 export function Composer({ src, kind, state, onChange, duck, onVideoPlayback }: Props) {
   return (
     <div className="composer">
+      {/* biome-ignore lint/a11y/useSemanticElements: a compact chip row, not a form section */}
       <div className="aspect-row" role="group" aria-label="Aspect ratio">
         {ASPECTS.map((aspect) => (
           <button
@@ -55,7 +56,11 @@ export function Composer({ src, kind, state, onChange, duck, onVideoPlayback }: 
         onChange={(adjustments) => onChange({ ...state, adjustments })}
       />
       <TextOverlay value={state.text} onChange={(text) => onChange({ ...state, text })} />
-      <MusicPicker value={state.music} onChange={(music) => onChange({ ...state, music })} duck={duck} />
+      <MusicPicker
+        value={state.music}
+        onChange={(music) => onChange({ ...state, music })}
+        duck={duck}
+      />
     </div>
   );
 }

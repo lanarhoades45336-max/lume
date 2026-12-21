@@ -1,6 +1,7 @@
 "use client";
 
 import type { Profile } from "@lume/shared";
+import { Button, FormError, Input, Textarea } from "@lume/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
@@ -34,34 +35,28 @@ export function SettingsForm({ profile }: { profile: Profile }) {
 
   return (
     <form className="form" onSubmit={save}>
-      <label className="field">
-        <span>Display name</span>
-        <input
-          className="input"
-          value={displayName}
-          onChange={(event) => setDisplayName(event.target.value)}
-          minLength={2}
-          maxLength={60}
-          required
-        />
-      </label>
-      <label className="field">
-        <span>Bio</span>
-        <textarea
-          className="textarea"
-          value={bio}
-          onChange={(event) => setBio(event.target.value)}
-          maxLength={280}
-          placeholder="A line or two about what you shoot."
-        />
-      </label>
+      <Input
+        label="Display name"
+        value={displayName}
+        onChange={(event) => setDisplayName(event.target.value)}
+        minLength={2}
+        maxLength={60}
+        required
+      />
+      <Textarea
+        label="Bio"
+        value={bio}
+        onChange={(event) => setBio(event.target.value)}
+        maxLength={280}
+        placeholder="A line or two about what you shoot."
+      />
       <div className="row">
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save profile"}
-        </button>
+        <Button type="submit" loading={busy}>
+          Save profile
+        </Button>
         {status ? <span className="muted">{status}</span> : null}
       </div>
-      {error ? <p className="form-error">{error}</p> : null}
+      {error ? <FormError>{error}</FormError> : null}
       <p className="muted" style={{ fontSize: 13 }}>
         Handle @{profile.handle} is permanent in this build. Avatar and cover images use the same
         upload pipeline as posts.

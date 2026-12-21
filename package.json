@@ -26,7 +26,9 @@
     "start": "bash infra/scripts/start-all.sh",
     "dev:stack": "bash infra/scripts/start-all.sh",
     "stack:down": "bash scripts/dev.sh stop",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "verify:feed": "node tools/verify-feed.mjs",
+    "verify:compose": "node tools/verify-compose.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.4",

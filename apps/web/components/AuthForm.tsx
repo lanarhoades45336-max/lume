@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, FormError, Input } from "@lume/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -44,59 +45,47 @@ export function AuthForm({ mode }: { mode: Mode }) {
     <form className="form" onSubmit={submit}>
       {mode === "register" ? (
         <>
-          <label className="field">
-            <span>Display name</span>
-            <input
-              className="input"
-              value={displayName}
-              onChange={(event) => setDisplayName(event.target.value)}
-              required
-              minLength={2}
-              maxLength={60}
-              autoComplete="name"
-            />
-          </label>
-          <label className="field">
-            <span>Handle</span>
-            <input
-              className="input"
-              value={handle}
-              onChange={(event) => setHandle(event.target.value.toLowerCase())}
-              required
-              pattern="[a-z0-9_]{3,24}"
-              title="3-24 characters: lowercase letters, numbers, underscore"
-              autoComplete="username"
-            />
-          </label>
+          <Input
+            label="Display name"
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            required
+            minLength={2}
+            maxLength={60}
+            autoComplete="name"
+          />
+          <Input
+            label="Handle"
+            value={handle}
+            onChange={(event) => setHandle(event.target.value.toLowerCase())}
+            required
+            pattern="[a-z0-9_]{3,24}"
+            title="3-24 characters: lowercase letters, numbers, underscore"
+            autoComplete="username"
+          />
         </>
       ) : null}
-      <label className="field">
-        <span>Email</span>
-        <input
-          className="input"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-          autoComplete="email"
-        />
-      </label>
-      <label className="field">
-        <span>Password</span>
-        <input
-          className="input"
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-          minLength={mode === "register" ? 12 : 8}
-          autoComplete={mode === "register" ? "new-password" : "current-password"}
-        />
-      </label>
-      {error ? <p className="form-error">{error}</p> : null}
-      <button className="btn" type="submit" disabled={busy}>
-        {busy ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}
-      </button>
+      <Input
+        label="Email"
+        type="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        required
+        autoComplete="email"
+      />
+      <Input
+        label="Password"
+        type="password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        required
+        minLength={mode === "register" ? 12 : 8}
+        autoComplete={mode === "register" ? "new-password" : "current-password"}
+      />
+      {error ? <FormError>{error}</FormError> : null}
+      <Button type="submit" loading={busy} fullWidth>
+        {mode === "login" ? "Sign in" : "Create account"}
+      </Button>
     </form>
   );
 }

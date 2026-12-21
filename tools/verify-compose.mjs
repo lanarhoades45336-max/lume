@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFile } from "node:child_process";
 /**
  * G2 gate: drive the composer in a real browser, publish a 4:5 frame with a look and
  * a text overlay, then prove the published poster keeps the 0.8 ratio and new bytes.
@@ -6,7 +7,6 @@
  * Usage: node tools/verify-compose.mjs [--web=http://127.0.0.1:12000] [--api=http://127.0.0.1:12002]
  */
 import { createHash } from "node:crypto";
-import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -14,7 +14,8 @@ import { chromium } from "playwright";
 
 const run = promisify(execFile);
 const args = process.argv.slice(2);
-const arg = (name, fallback) => args.find((item) => item.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+const arg = (name, fallback) =>
+  args.find((item) => item.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
 const WEB = arg("web", process.env.WEB_URL ?? "http://127.0.0.1:12000");
 const API = arg("api", process.env.API_URL ?? "http://127.0.0.1:12002");
 const fixture = join(process.cwd(), "fixtures", "landscape.jpg");
@@ -79,7 +80,7 @@ try {
 
   await page.goto(`${WEB}/upload`, { waitUntil: "networkidle" });
   await page.setInputFiles('input[type="file"]', fixture);
-  await page.waitForSelector('[data-crop]', { timeout: 20_000 });
+  await page.waitForSelector("[data-crop]", { timeout: 20_000 });
 
   await page.click('[data-aspect="4:5"]');
   await page.click('[data-lut="ember"]');
@@ -135,8 +136,11 @@ try {
   check("composer: run completed", false, error instanceof Error ? error.message : String(error));
 } finally {
   await browser.close();
-  if (postId) await apiJson(`/v1/posts/${postId}`, { method: "DELETE", headers: auth }).catch(() => {});
+  if (postId)
+    await apiJson(`/v1/posts/${postId}`, { method: "DELETE", headers: auth }).catch(() => {});
 }
 
-console.log(`\n${failures === 0 ? "PASS" : "FAIL"}  ${failures === 0 ? "composer gate clean" : `${failures} check(s) failed`}`);
+console.log(
+  `\n${failures === 0 ? "PASS" : "FAIL"}  ${failures === 0 ? "composer gate clean" : `${failures} check(s) failed`}`,
+);
 process.exit(failures === 0 ? 0 : 1);

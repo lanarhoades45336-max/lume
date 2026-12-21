@@ -23,3 +23,5 @@ apps/android/app/build/
 apps/ios/build/
 .openhands/
 apps/api/storage/
+
+storybook-static

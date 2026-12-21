@@ -132,7 +132,14 @@ async function main(): Promise<void> {
     ],
   });
 
-  for (const [index, scene] of SCENES.entries()) {
+  const feedScenes = Array.from({ length: 24 }, (_, index) => {
+    const base = SCENES[index % SCENES.length]!;
+    return index < SCENES.length
+      ? base
+      : { ...base, caption: `${base.caption} Study ${String(index + 1).padStart(2, "0")}.` };
+  });
+
+  for (const [index, scene] of feedScenes.entries()) {
     const owner = users.get(scene.handle);
     if (!owner) continue;
 
@@ -193,7 +200,7 @@ async function main(): Promise<void> {
   }
 
   process.stdout.write(
-    `seeded ${SCENES.length} posts, ${users.size} users, password ${PASSWORD}\n`,
+    `seeded ${feedScenes.length} posts, ${users.size} users, password ${PASSWORD}\n`,
   );
 }
 

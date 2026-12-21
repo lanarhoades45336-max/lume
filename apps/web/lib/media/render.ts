@@ -1,5 +1,5 @@
 import { adjustPixels } from "./adjust";
-import { cropRectPx, outputSize, cropRect } from "./crop";
+import { cropRect, cropRectPx, outputSize } from "./crop";
 import { applyLut } from "./lut";
 import type { ComposeState, TextOverlay } from "./types";
 
@@ -48,7 +48,11 @@ export function renderComposition(
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Canvas is not available");
 
-  const rect = cropRectPx(width, height, cropRect(width, height, state.aspect, state.offsetX, state.offsetY));
+  const rect = cropRectPx(
+    width,
+    height,
+    cropRect(width, height, state.aspect, state.offsetX, state.offsetY),
+  );
   ctx.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, out.width, out.height);
 
   const frame = ctx.getImageData(0, 0, out.width, out.height);
@@ -56,11 +60,15 @@ export function renderComposition(
   adjustPixels(frame.data, out.width, out.height, state.adjustments);
   ctx.putImageData(frame, 0, 0);
 
-  if (state.text && state.text.text.trim()) drawText(ctx, state.text, out.width, out.height);
+  if (state.text?.text.trim()) drawText(ctx, state.text, out.width, out.height);
   return canvas;
 }
 
-export function canvasToBlob(canvas: HTMLCanvasElement, type = "image/jpeg", quality = 0.92): Promise<Blob> {
+export function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type = "image/jpeg",
+  quality = 0.92,
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("Could not encode the frame"))),

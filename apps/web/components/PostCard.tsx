@@ -1,7 +1,14 @@
+"use client";
+
+import { durations } from "@lume/motion";
 import type { Post } from "@lume/shared";
+import { Avatar, Badge } from "@lume/ui";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { useLike } from "@/lib/feed-store";
 import { compact, duration, timeAgo } from "@/lib/format";
-import { Avatar } from "./Avatar";
+import { LikeBurst } from "./feed/LikeBurst";
 import { CommentIcon } from "./icons";
 import { LikeButton } from "./LikeButton";
 import { VideoPlayer } from "./VideoPlayer";
@@ -26,12 +33,30 @@ export function PostCard({
 }) {
   const media = post.media[0];
   const hashtags = new Set(post.hashtags);
+  const router = useRouter();
+  const like = useLike(post, signedIn);
+  const [burst, setBurst] = useState(0);
+  const navigation = useRef<number | null>(null);
+
+  function openPost(): void {
+    navigation.current = window.setTimeout(() => router.push(`/p/${post.id}`), 220);
+  }
+
+  async function doubleTap(): Promise<void> {
+    if (navigation.current !== null) window.clearTimeout(navigation.current);
+    navigation.current = null;
+    if (await like.likeOnce()) setBurst((value) => value + 1);
+  }
 
   return (
-    <article className="card post">
+    <article
+      className="card post"
+      data-post-id={post.id}
+      style={{ animationDuration: `${durations.slow}ms` }}
+    >
       <header className="post-head">
         <Link href={`/u/${post.author.handle}`} aria-label={`${post.author.displayName} profile`}>
-          <Avatar user={post.author} />
+          <Avatar src={post.author.avatarUrl} name={post.author.displayName} size="sm" />
         </Link>
         <div className="post-author">
           <Link href={`/u/${post.author.handle}`}>
@@ -44,7 +69,12 @@ export function PostCard({
       </header>
 
       {media ? (
-        <div className="post-media" data-shape={shape(post)}>
+        <fieldset
+          className="post-media"
+          data-shape={shape(post)}
+          aria-label="Post media. Double tap to like."
+          onDoubleClick={() => void doubleTap()}
+        >
           {media.kind === "video" && media.status === "ready" && media.hlsUrl ? (
             <VideoPlayer
               src={media.hlsUrl}
@@ -52,7 +82,14 @@ export function PostCard({
               label={post.caption.slice(0, 80) || "Video post"}
             />
           ) : media.posterUrl ? (
-            <Link href={`/p/${post.id}`}>
+            <Link
+              href={`/p/${post.id}`}
+              aria-label={`Open post by ${post.author.displayName}`}
+              onClick={(event) => {
+                event.preventDefault();
+                openPost();
+              }}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={media.posterUrl}
@@ -68,19 +105,21 @@ export function PostCard({
                 : "Processing media…"}
             </div>
           )}
+          <LikeBurst seed={burst} />
           {media.kind === "video" && media.durationMs ? (
-            <span className="video-badge">{duration(media.durationMs)}</span>
+            <Badge className="video-badge">{duration(media.durationMs)}</Badge>
           ) : null}
-        </div>
+        </fieldset>
       ) : null}
 
       <div className="post-body">
         <div className="actions">
           <LikeButton
-            postId={post.id}
-            initialLiked={post.likedByMe}
-            initialCount={post.likeCount}
+            liked={like.liked}
+            count={like.count}
+            pending={like.pending}
             signedIn={signedIn}
+            onToggle={() => void like.toggle()}
           />
           <Link className="action" href={`/p/${post.id}#comments`}>
             <CommentIcon />

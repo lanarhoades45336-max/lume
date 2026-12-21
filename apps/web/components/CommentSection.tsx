@@ -1,6 +1,7 @@
 "use client";
 
 import type { Comment, Page } from "@lume/shared";
+import { Button, FormError, Textarea } from "@lume/ui";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { timeAgo } from "@/lib/format";
@@ -56,23 +57,18 @@ export function CommentSection({ postId, signedIn }: Props) {
     <section className="comments" id="comments">
       {signedIn ? (
         <form className="form" onSubmit={submit}>
-          <label className="field">
-            <span className="muted" style={{ fontSize: 13 }}>
-              Add a comment
-            </span>
-            <textarea
-              className="textarea"
-              style={{ minHeight: 72 }}
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              maxLength={1000}
-              placeholder="Say something kind…"
-            />
-          </label>
+          <Textarea
+            label="Add a comment"
+            style={{ minHeight: 72 }}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            maxLength={1000}
+            placeholder="Say something kind…"
+          />
           <div className="row">
-            <button className="btn" type="submit" disabled={sending || body.trim().length === 0}>
-              {sending ? "Posting…" : "Post comment"}
-            </button>
+            <Button type="submit" loading={sending} disabled={body.trim().length === 0}>
+              Post comment
+            </Button>
           </div>
         </form>
       ) : (
@@ -84,7 +80,7 @@ export function CommentSection({ postId, signedIn }: Props) {
         </p>
       )}
 
-      {error ? <p className="form-error">{error}</p> : null}
+      {error ? <FormError>{error}</FormError> : null}
       {loading ? <p className="muted">Loading comments…</p> : null}
       {!loading && comments.length === 0 ? <p className="muted">No comments yet.</p> : null}
 

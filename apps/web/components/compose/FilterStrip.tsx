@@ -15,6 +15,7 @@ export function FilterStrip({
   return (
     <fieldset className="compose-group">
       <legend>Look</legend>
+      {/* biome-ignore lint/a11y/useSemanticElements: a compact filter row, not a form section */}
       <div className="filter-strip" role="group" aria-label="Colour look">
         {NAMES.map((name) => (
           <button
