@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreMedia
 import PhotosUI
 import SwiftUI
 import UIKit

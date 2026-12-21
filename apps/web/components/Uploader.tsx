@@ -3,7 +3,10 @@
 import type { MediaAsset, Post } from "@lume/shared";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Composer } from "@/components/compose/Composer";
 import { api } from "@/lib/client";
+import { canvasToBlob, renderComposition } from "@/lib/media/render";
+import { DEFAULT_COMPOSE, type ComposeState } from "@/lib/media/types";
 
 type Session = {
   uploadId: string;
@@ -81,6 +84,8 @@ export function Uploader() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [compose, setCompose] = useState<ComposeState>(DEFAULT_COMPOSE);
+  const [videoPlaying, setVideoPlaying] = useState(false);
 
   function choose(next: File | null): void {
     if (!next) return;
@@ -102,6 +107,7 @@ export function Uploader() {
     setProgress(0);
     setFile(next);
     setKind(isVideo ? "video" : "image");
+    setCompose(DEFAULT_COMPOSE);
     setPreview((current) => {
       if (current) URL.revokeObjectURL(current);
       return URL.createObjectURL(next);
@@ -109,20 +115,32 @@ export function Uploader() {
   }
 
   async function publish(): Promise<void> {
-    if (!file) return;
+    if (!file || !preview) return;
     setError(null);
     try {
-      const meta: { width: number; height: number; durationMs?: number } =
-        kind === "video" ? await probeVideo(file) : await probeImage(file);
+      let payload: { blob: Blob; mime: string; width: number; height: number; durationMs?: number };
+      if (kind === "video") {
+        const meta = await probeVideo(file);
+        payload = { blob: file, mime: file.type, width: meta.width, height: meta.height, durationMs: meta.durationMs };
+      } else {
+        const image = new Image();
+        image.src = preview;
+        await image.decode();
+        const canvas = renderComposition(image, compose, 1600);
+        const blob = await canvasToBlob(canvas, "image/jpeg", 0.92);
+        payload = { blob, mime: "image/jpeg", width: canvas.width, height: canvas.height };
+      }
+
       const session = await api<Session>("/v1/media/uploads", {
         method: "POST",
         body: JSON.stringify({
           kind,
-          mime: file.type,
-          bytes: file.size,
-          durationMs: kind === "video" ? meta.durationMs : undefined,
-          width: meta.width,
-          height: meta.height,
+          mime: payload.mime,
+          bytes: payload.blob.size,
+          durationMs: payload.durationMs,
+          width: payload.width,
+          height: payload.height,
+          compose: kind === "video" ? compose : undefined,
         }),
       });
 
@@ -130,17 +148,17 @@ export function Uploader() {
       let uploaded = 0;
       for (let part = 1; part <= session.partCount; part += 1) {
         const start = (part - 1) * session.partSize;
-        const blob = file.slice(start, Math.min(start + session.partSize, file.size));
+        const blob = payload.blob.slice(start, Math.min(start + session.partSize, payload.blob.size));
         const base = uploaded;
         await putPart(
           `/api/proxy/v1/media/uploads/${session.uploadId}/parts/${part}`,
           blob,
           (loaded) => {
-            setProgress(Math.round(((base + loaded) / file.size) * 100));
+            setProgress(Math.round(((base + loaded) / payload.blob.size) * 100));
           },
         );
         uploaded += blob.size;
-        setProgress(Math.round((uploaded / file.size) * 100));
+        setProgress(Math.round((uploaded / payload.blob.size) * 100));
       }
 
       setPhase("finishing");
@@ -214,23 +232,18 @@ export function Uploader() {
             ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
             : "or click to browse. Images up to 20 MB, videos up to 512 MB and 60s."}
         </span>
-        {preview && kind === "image" ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview}
-            alt="Selected preview"
-            style={{ maxHeight: 260, borderRadius: 12, marginTop: 8 }}
-          />
-        ) : null}
-        {preview && kind === "video" ? (
-          <video
-            src={preview}
-            controls
-            muted
-            style={{ maxHeight: 260, borderRadius: 12, marginTop: 8 }}
-          />
-        ) : null}
       </div>
+
+      {preview ? (
+        <Composer
+          src={preview}
+          kind={kind}
+          state={compose}
+          onChange={setCompose}
+          duck={videoPlaying}
+          onVideoPlayback={setVideoPlaying}
+        />
+      ) : null}
 
       <label className="field">
         <span>Caption</span>

@@ -16,6 +16,7 @@ import { ApiError } from "../../common/errors";
 import { assertUuid } from "../../common/id";
 import { storageUrl } from "../../common/urls";
 import { PrismaService } from "../../infra/prisma.service";
+import { composeFromRow } from "../media/compose";
 import { QueueService } from "../../infra/queue.service";
 
 export const POST_INCLUDE = {
@@ -64,6 +65,7 @@ export class PostsService {
           bitrateKbps: variant.bitrateKbps,
           playlistUrl: `/v1/media/${media.id}/${variant.name}.m3u8`,
         })),
+        compose: composeFromRow(media),
       })),
       likeCount: row.likeCount,
       commentCount: row.commentCount,

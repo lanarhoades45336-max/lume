@@ -35,8 +35,8 @@ fun LoginScreen(onSignedIn: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(LumeTokens.Spacing.s6.dp),
-        verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s4.dp),
+        modifier = Modifier.fillMaxSize().padding(LumeTokens.Spacing.s6),
+        verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s4),
     ) {
         Text("Lume", style = MaterialTheme.typography.displaySmall)
         Text(
@@ -45,10 +45,25 @@ fun LoginScreen(onSignedIn: () -> Unit) {
         )
 
         if (registering) {
-            OutlinedTextField(value = displayName, onValueChange = { displayName = it }, label = { Text("Display name") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = handle, onValueChange = { handle = it.lowercase() }, label = { Text("Handle") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                value = displayName,
+                onValueChange = { displayName = it },
+                label = { Text("Display name") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = handle,
+                onValueChange = { handle = it.lowercase() },
+                label = { Text("Handle") },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email") },
+            modifier = Modifier.fillMaxWidth(),
+        )
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
@@ -85,6 +100,10 @@ fun LoginScreen(onSignedIn: () -> Unit) {
         TextButton(onClick = { registering = !registering }) {
             Text(if (registering) "I already have an account" else "Create an account")
         }
-        Text("Demo: ada@lume.app / lume2026light", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Demo: ada@lume.app / lume2026light",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

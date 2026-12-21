@@ -51,9 +51,9 @@ fun ProfileScreen(handle: String, isMe: Boolean = false) {
     Column(modifier = Modifier.fillMaxSize()) {
         profile?.let { current ->
             Row(
-                modifier = Modifier.fillMaxWidth().padding(LumeTokens.Spacing.s4.dp),
+                modifier = Modifier.fillMaxWidth().padding(LumeTokens.Spacing.s4),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s4.dp),
+                horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s4),
             ) {
                 AsyncImage(
                     model = current.avatarUrl,
@@ -62,7 +62,11 @@ fun ProfileScreen(handle: String, isMe: Boolean = false) {
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(current.displayName, style = MaterialTheme.typography.titleMedium)
-                    Text("@${current.handle}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "@${current.handle}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                     Text(
                         "${current.postCount} posts · ${current.followerCount} followers",
                         style = MaterialTheme.typography.bodySmall,
@@ -83,18 +87,18 @@ fun ProfileScreen(handle: String, isMe: Boolean = false) {
             if (current.bio.isNotBlank()) {
                 Text(
                     text = current.bio,
-                    modifier = Modifier.padding(horizontal = LumeTokens.Spacing.s4.dp),
+                    modifier = Modifier.padding(horizontal = LumeTokens.Spacing.s4),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(LumeTokens.Spacing.s4.dp)) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(LumeTokens.Spacing.s4)) }
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            contentPadding = PaddingValues(LumeTokens.Spacing.s2.dp),
-            verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s2.dp),
-            horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s2.dp),
+            contentPadding = PaddingValues(LumeTokens.Spacing.s2),
+            verticalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s2),
+            horizontalArrangement = Arrangement.spacedBy(LumeTokens.Spacing.s2),
         ) {
             items(posts, key = { it.id }) { post ->
                 AsyncImage(
@@ -103,7 +107,7 @@ fun ProfileScreen(handle: String, isMe: Boolean = false) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(LumeTokens.Radius.sm.dp)),
+                        .clip(RoundedCornerShape(LumeTokens.Radius.sm)),
                 )
             }
         }

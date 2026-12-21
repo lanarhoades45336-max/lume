@@ -111,6 +111,13 @@ model MediaAsset {
   storyboardKey String?
   thumbhash     String?
   dominantColor String?
+  composeAspect String?
+  composeOffsetX Float   @default(0)
+  composeOffsetY Float   @default(0)
+  composeLut    String?
+  composeAdjustments Json?
+  composeText   Json?
+  composeMusic  String?
   error         String?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt

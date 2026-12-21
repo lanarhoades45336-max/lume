@@ -31,4 +31,16 @@ targets:
         ENABLE_PREVIEWS: YES
         GENERATE_INFOPLIST_FILE: NO
     scheme:
-      testTargets: []
+      testTargets:
+        - LumeTests
+  LumeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: LumeTests
+    dependencies:
+      - target: Lume
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lume.ios.tests
+        GENERATE_INFOPLIST_FILE: YES

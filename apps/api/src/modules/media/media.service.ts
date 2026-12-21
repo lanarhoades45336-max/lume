@@ -17,6 +17,7 @@ import { PrismaService } from "../../infra/prisma.service";
 import { QueueService } from "../../infra/queue.service";
 import { STORAGE } from "../../storage/storage.module";
 import { PostsService } from "../posts/posts.service";
+import { composeFromRow } from "./compose";
 
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -76,6 +77,7 @@ export class MediaService {
         bitrateKbps: variant.bitrateKbps,
         playlistUrl: storageUrl(variant.playlistKey) ?? "",
       })),
+      compose: composeFromRow(media),
     };
   }
 
@@ -101,6 +103,13 @@ export class MediaService {
         height: input.height,
         storageKey: key,
         status: "uploading",
+        composeAspect: input.compose?.aspect ?? null,
+        composeOffsetX: input.compose?.offsetX ?? 0,
+        composeOffsetY: input.compose?.offsetY ?? 0,
+        composeLut: input.compose?.lut ?? null,
+        composeAdjustments: input.compose?.adjustments ?? undefined,
+        composeText: input.compose?.text ?? undefined,
+        composeMusic: input.compose?.music ?? null,
       },
       select: { id: true },
     });

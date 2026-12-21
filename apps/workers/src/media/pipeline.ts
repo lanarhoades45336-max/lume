@@ -1,5 +1,5 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipeline as streamPipeline } from "node:stream/promises";
@@ -11,6 +11,9 @@ import { config } from "../config";
 import { renditionsTotal } from "../metrics";
 import { prisma } from "../prisma";
 import {
+  type ComposeMeta,
+  composeVideoFilters,
+  cropGeometry,
   extractPoster,
   extractStoryboard,
   masterPlaylist,
@@ -118,7 +121,24 @@ async function processVideo(
 ): Promise<{ result: ProcessResult; artifacts: Artifact[] }> {
   const cfg = config();
   const info = await probe(input, cfg.FFPROBE_PATH);
-  const renditions = planRenditions(info.width, info.height);
+  const meta: ComposeMeta = {
+    aspect: media.composeAspect,
+    offsetX: media.composeOffsetX,
+    offsetY: media.composeOffsetY,
+    lut: media.composeLut,
+    adjustments: media.composeAdjustments as ComposeMeta["adjustments"],
+    text: media.composeText as ComposeMeta["text"],
+    music: media.composeMusic,
+  };
+  const cropped = cropGeometry(info.width, info.height, meta.aspect, meta.offsetX, meta.offsetY);
+  const filters = composeVideoFilters(info.width, info.height, meta, cfg.FONT_PATH);
+  const renditions = planRenditions(cropped.width, cropped.height);
+  let music: { path: string; hasAudio: boolean } | undefined;
+  if (meta.music) {
+    const path = join(cfg.MUSIC_DIR, `${meta.music}.m4a`);
+    await access(path);
+    music = { path, hasAudio: info.hasAudio };
+  }
   const artifacts: Artifact[] = [];
   const variants: ProcessResult["variants"] = [];
 
@@ -130,6 +150,8 @@ async function processVideo(
       outputDir: dir,
       ffmpeg: cfg.FFMPEG_PATH,
       rendition,
+      filters,
+      music,
     });
     renditionsTotal.labels(rendition.name).inc();
 
@@ -157,7 +179,7 @@ async function processVideo(
   });
 
   const posterPng = join(workDir, "poster.png");
-  await extractPoster(input, posterPng, cfg.FFMPEG_PATH);
+  await extractPoster(input, posterPng, cfg.FFMPEG_PATH, 0.5, filters);
   const poster = await sharp(await readFile(posterPng))
     .resize({ width: 1280, height: 1280, fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 82, mozjpeg: true })
@@ -186,8 +208,8 @@ async function processVideo(
 
   return {
     result: {
-      width: info.width,
-      height: info.height,
+      width: cropped.width,
+      height: cropped.height,
       durationMs: info.durationMs,
       posterKey: `${base}/poster.jpg`,
       hlsMasterKey: `${base}/hls/master.m3u8`,

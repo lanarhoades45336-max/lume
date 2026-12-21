@@ -1,0 +1,72 @@
+name: Android
+
+on:
+  push:
+    paths:
+      - "apps/android/**"
+      - "packages/design-tokens/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - "packages/design-tokens/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Generate design tokens
+        working-directory: .
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tokens
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build, lint and detekt
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug lint detekt
+
+      - name: Smoke test on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          working-directory: apps/android
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n app.lume.android/.MainActivity
+            sleep 5
+            adb shell dumpsys activity activities | grep -q app.lume.android
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lume-android
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,17 @@
+complexity:
+  LongMethod:
+    threshold: 140
+  TooManyFunctions:
+    thresholdInObjects: 30
+
+naming:
+  FunctionNaming:
+    functionPattern: '[A-Za-z][a-zA-Z0-9]*'
+  MatchingDeclarationName:
+    active: false
+
+style:
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 140
