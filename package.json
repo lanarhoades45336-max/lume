@@ -28,7 +28,8 @@
     "stack:down": "bash scripts/dev.sh stop",
     "format": "biome format --write .",
     "verify:feed": "node tools/verify-feed.mjs",
-    "verify:compose": "node tools/verify-compose.mjs"
+    "verify:compose": "node tools/verify-compose.mjs",
+    "verify:offline": "node tools/verify-offline.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.4",

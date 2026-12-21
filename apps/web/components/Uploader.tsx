@@ -1,67 +1,31 @@
 "use client";
 
-import type { MediaAsset, Post } from "@lume/shared";
 import { Button, FormError, ProgressBar, Textarea } from "@lume/ui";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Composer } from "@/components/compose/Composer";
-import { api } from "@/lib/client";
 import { prependPost } from "@/lib/feed-store";
-import { canvasToBlob, renderComposition } from "@/lib/media/render";
 import { type ComposeState, DEFAULT_COMPOSE } from "@/lib/media/types";
+import {
+  type DraftInput,
+  deleteDraft,
+  loadDraft,
+  queueDraft,
+  saveDraft,
+} from "@/lib/offline/drafts";
+import { publishDraft } from "@/lib/offline/publish";
+import { flushOutbox, listenForSync, requestBackgroundSync } from "@/lib/offline/sync";
 
-type Session = {
-  uploadId: string;
-  mediaId: string;
-  partSize: number;
-  partCount: number;
-  partUrls: string[];
-};
-
-type Phase = "idle" | "uploading" | "finishing" | "processing" | "error";
+type Phase = "idle" | "queued" | "uploading" | "finishing" | "processing" | "error";
+type DraftState = "idle" | "saving" | "saved" | "empty";
 
 const MAX_IMAGE = 20 * 1024 * 1024;
 const MAX_VIDEO = 512 * 1024 * 1024;
 
-function probeVideo(file: File): Promise<{ durationMs: number; width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement("video");
-    video.preload = "metadata";
-    video.onloadedmetadata = () => {
-      URL.revokeObjectURL(url);
-      resolve({
-        durationMs: Math.round(video.duration * 1000),
-        width: video.videoWidth,
-        height: video.videoHeight,
-      });
-    };
-    video.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("That video could not be read."));
-    };
-    video.src = url;
-  });
-}
-
-function putPart(url: string, blob: Blob, onProgress: (loaded: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open("PUT", url);
-    request.setRequestHeader("content-type", "application/octet-stream");
-    request.upload.onprogress = (event) => onProgress(event.loaded);
-    request.onload = () =>
-      request.status >= 200 && request.status < 300
-        ? resolve()
-        : reject(new Error(`part failed (${request.status})`));
-    request.onerror = () => reject(new Error("Network error while uploading"));
-    request.send(blob);
-  });
-}
-
 export function Uploader() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const flushing = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [kind, setKind] = useState<"image" | "video">("image");
@@ -72,6 +36,96 @@ export function Uploader() {
   const [dragging, setDragging] = useState(false);
   const [compose, setCompose] = useState<ComposeState>(DEFAULT_COMPOSE);
   const [videoPlaying, setVideoPlaying] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [draftState, setDraftState] = useState<DraftState>("idle");
+
+  const draft = useMemo<DraftInput>(
+    () => ({
+      caption,
+      kind,
+      fileName: file?.name ?? "",
+      fileType: file?.type ?? "",
+      file: file ?? null,
+      compose,
+    }),
+    [caption, kind, file, compose],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const draft = await loadDraft();
+      if (cancelled) return;
+      if (draft) {
+        setCaption(draft.caption);
+        setCompose(draft.compose ?? DEFAULT_COMPOSE);
+        setKind(draft.kind);
+        if (draft.file) {
+          const restored = new File([draft.file], draft.fileName || "draft", {
+            type: draft.fileType || draft.file.type,
+          });
+          setFile(restored);
+          setPreview(URL.createObjectURL(restored));
+        }
+        setDraftState("saved");
+      } else {
+        setDraftState("empty");
+      }
+      setHydrated(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = window.setTimeout(() => {
+      if (!file && !caption.trim()) {
+        void deleteDraft();
+        setDraftState("empty");
+        return;
+      }
+      setDraftState("saving");
+      void saveDraft(draft).then(() => setDraftState("saved"));
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, draft, file, caption]);
+
+  const flush = useCallback(async () => {
+    if (flushing.current) return;
+    flushing.current = true;
+    try {
+      const posts = await flushOutbox((update) => {
+        setPhase(update.phase);
+        if (update.phase === "uploading") setProgress(update.progress);
+      });
+      const post = posts[0];
+      if (post) {
+        prependPost(post);
+        setDraftState("empty");
+        setPhase("processing");
+        router.push(`/p/${post.id}`);
+        router.refresh();
+      }
+    } catch (cause) {
+      setPhase("queued");
+      setError(cause instanceof Error ? cause.message : "Could not publish the queued draft.");
+    } finally {
+      flushing.current = false;
+    }
+  }, [router]);
+
+  useEffect(() => {
+    const onOnline = () => void flush();
+    window.addEventListener("online", onOnline);
+    const stopListening = listenForSync(() => void flush());
+    void flush();
+    return () => {
+      window.removeEventListener("online", onOnline);
+      stopListening();
+    };
+  }, [flush]);
 
   function choose(next: File | null): void {
     if (!next) return;
@@ -94,6 +148,7 @@ export function Uploader() {
     setFile(next);
     setKind(isVideo ? "video" : "image");
     setCompose(DEFAULT_COMPOSE);
+    setDraftState("saving");
     setPreview((current) => {
       if (current) URL.revokeObjectURL(current);
       return URL.createObjectURL(next);
@@ -103,79 +158,25 @@ export function Uploader() {
   async function publish(): Promise<void> {
     if (!file || !preview) return;
     setError(null);
+    if (!navigator.onLine) {
+      await saveDraft(draft);
+      await queueDraft(draft);
+      await requestBackgroundSync();
+      setDraftState("saved");
+      setPhase("queued");
+      return;
+    }
+
     try {
-      let payload: { blob: Blob; mime: string; width: number; height: number; durationMs?: number };
-      if (kind === "video") {
-        const meta = await probeVideo(file);
-        payload = {
-          blob: file,
-          mime: file.type,
-          width: meta.width,
-          height: meta.height,
-          durationMs: meta.durationMs,
-        };
-      } else {
-        const image = new Image();
-        image.src = preview;
-        await image.decode();
-        const canvas = renderComposition(image, compose, 1600);
-        const blob = await canvasToBlob(canvas, "image/jpeg", 0.92);
-        payload = { blob, mime: "image/jpeg", width: canvas.width, height: canvas.height };
-      }
-
-      const session = await api<Session>("/v1/media/uploads", {
-        method: "POST",
-        body: JSON.stringify({
-          kind,
-          mime: payload.mime,
-          bytes: payload.blob.size,
-          durationMs: payload.durationMs,
-          width: payload.width,
-          height: payload.height,
-          compose: kind === "video" ? compose : undefined,
-        }),
-      });
-
       setPhase("uploading");
-      let uploaded = 0;
-      for (let part = 1; part <= session.partCount; part += 1) {
-        const start = (part - 1) * session.partSize;
-        const blob = payload.blob.slice(
-          start,
-          Math.min(start + session.partSize, payload.blob.size),
-        );
-        const base = uploaded;
-        await putPart(
-          `/api/proxy/v1/media/uploads/${session.uploadId}/parts/${part}`,
-          blob,
-          (loaded) => {
-            setProgress(Math.round(((base + loaded) / payload.blob.size) * 100));
-          },
-        );
-        uploaded += blob.size;
-        setProgress(Math.round((uploaded / payload.blob.size) * 100));
-      }
-
-      setPhase("finishing");
-      await api<MediaAsset>(`/v1/media/uploads/${session.uploadId}/complete`, {
-        method: "POST",
-        body: "{}",
+      const post = await publishDraft(draft, (update) => {
+        setPhase(update.phase);
+        if (update.phase === "uploading") setProgress(update.progress);
       });
-
-      const post = await api<Post>("/v1/posts", {
-        method: "POST",
-        body: JSON.stringify({ caption: caption.trim(), mediaIds: [session.mediaId] }),
-      });
-
+      await deleteDraft();
+      setDraftState("empty");
       prependPost(post);
       setPhase("processing");
-      for (let attempt = 0; attempt < 90; attempt += 1) {
-        const media = await api<MediaAsset>(`/v1/media/${session.mediaId}`);
-        if (media.status === "ready") break;
-        if (media.status === "failed") throw new Error("Processing failed. Try a different file.");
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      }
-
       router.push(`/p/${post.id}`);
       router.refresh();
     } catch (cause) {
@@ -187,7 +188,7 @@ export function Uploader() {
   const busy = phase === "uploading" || phase === "finishing" || phase === "processing";
 
   return (
-    <div className="form">
+    <div className="form" data-phase={phase} data-draft-state={draftState}>
       <div
         className="drop"
         role="group"
@@ -249,7 +250,17 @@ export function Uploader() {
         placeholder="Tell the story behind this frame. #hashtags welcome."
       />
 
-      {busy || phase === "error" ? (
+      <span className="muted draft-status" aria-live="polite">
+        {draftState === "saving"
+          ? "Saving draft on this device…"
+          : draftState === "saved"
+            ? "Draft saved on this device."
+            : draftState === "empty"
+              ? "Drafts autosave after 800 ms."
+              : null}
+      </span>
+
+      {busy || phase === "error" || phase === "queued" ? (
         <div className="form">
           <ProgressBar
             label="Upload progress"
@@ -257,12 +268,15 @@ export function Uploader() {
             max={100}
           />
           <span className="muted">
-            {phase === "uploading" ? `Uploading ${progress}%` : null}
-            {phase === "finishing" ? "Assembling parts…" : null}
-            {phase === "processing"
-              ? "Transcoding to HLS. This usually takes a few seconds…"
-              : null}
-            {phase === "error" ? "Something went wrong." : null}
+            {phase === "queued"
+              ? "Queued — we will publish it as soon as you reconnect."
+              : phase === "uploading"
+                ? `Uploading ${progress}%`
+                : phase === "finishing"
+                  ? "Assembling parts…"
+                  : phase === "processing"
+                    ? "Transcoding to HLS. This usually takes a few seconds…"
+                    : "Something went wrong."}
           </span>
         </div>
       ) : null}
@@ -270,7 +284,12 @@ export function Uploader() {
       {error ? <FormError>{error}</FormError> : null}
 
       <div className="row">
-        <Button type="button" onClick={publish} loading={busy} disabled={!file}>
+        <Button
+          type="button"
+          onClick={() => void publish()}
+          loading={busy}
+          disabled={!file || phase === "queued"}
+        >
           Publish
         </Button>
         {file && !busy ? (
@@ -286,6 +305,8 @@ export function Uploader() {
               });
               setProgress(0);
               setPhase("idle");
+              setDraftState("empty");
+              void deleteDraft();
             }}
           >
             Clear

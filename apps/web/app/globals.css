@@ -1176,3 +1176,17 @@ h3 {
     animation: none;
   }
 }
+
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: var(--lume-color-text);
+  background: color-mix(in oklab, var(--lume-color-surface) 92%, transparent);
+  border-bottom: 1px solid var(--lume-color-border);
+  backdrop-filter: blur(12px);
+}

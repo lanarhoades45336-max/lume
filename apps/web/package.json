@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start -p 12000",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "predev": "node scripts/sync-pwa.mjs",
+    "prebuild": "node scripts/sync-pwa.mjs",
+    "sync:pwa": "node scripts/sync-pwa.mjs"
   },
   "dependencies": {
     "@lume/shared": "workspace:*",

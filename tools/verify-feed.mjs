@@ -5,6 +5,7 @@
  *
  * Usage: node tools/verify-feed.mjs [--web=http://127.0.0.1:12000] [--api=http://127.0.0.1:12002]
  */
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const args = process.argv.slice(2);
@@ -31,10 +32,82 @@ async function login() {
 
 const session = await login();
 const auth = { authorization: `Bearer ${session.accessToken}` };
+
+async function uploadVideoPost() {
+  const bytes = await readFile(new URL("../fixtures/sample.mp4", import.meta.url));
+  const init = await fetch(`${API}/v1/media/uploads`, {
+    method: "POST",
+    headers: { ...auth, "content-type": "application/json" },
+    body: JSON.stringify({
+      kind: "video",
+      mime: "video/mp4",
+      bytes: bytes.length,
+      durationMs: 6000,
+      width: 1280,
+      height: 720,
+    }),
+  });
+  if (!init.ok) throw new Error(`video upload init failed: ${init.status}`);
+  const media = await init.json();
+  for (let part = 1; part <= media.partCount; part += 1) {
+    const start = (part - 1) * media.partSize;
+    const chunk = bytes.subarray(start, Math.min(start + media.partSize, bytes.length));
+    const response = await fetch(`${API}/v1/media/uploads/${media.uploadId}/parts/${part}`, {
+      method: "PUT",
+      headers: { ...auth, "content-type": "application/octet-stream" },
+      body: chunk,
+    });
+    if (!response.ok) throw new Error(`video upload part ${part} failed: ${response.status}`);
+  }
+  const complete = await fetch(`${API}/v1/media/uploads/${media.uploadId}/complete`, {
+    method: "POST",
+    headers: { ...auth, "content-type": "application/json" },
+    body: "{}",
+  });
+  if (!complete.ok) throw new Error(`video upload complete failed: ${complete.status}`);
+
+  let asset = null;
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    const response = await fetch(`${API}/v1/media/${media.mediaId}`, { headers: auth });
+    const current = await response.json();
+    if (current.status === "ready") {
+      asset = current;
+      break;
+    }
+    if (current.status === "failed") throw new Error("video processing failed");
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  if (!asset) throw new Error("video processing timed out");
+
+  const response = await fetch(`${API}/v1/posts`, {
+    method: "POST",
+    headers: { ...auth, "content-type": "application/json" },
+    body: JSON.stringify({
+      caption: `Feed autoplay fixture ${Date.now()}`,
+      mediaIds: [media.mediaId],
+    }),
+  });
+  if (!response.ok) throw new Error(`video post failed: ${response.status}`);
+  return response.json();
+}
+
+let videoPost = null;
+try {
+  videoPost = await uploadVideoPost();
+} catch (error) {
+  check(
+    "feed: real video fixture is available",
+    false,
+    error instanceof Error ? error.message : String(error),
+  );
+}
+
 const feed = await fetch(`${API}/v1/feed?limit=30`, { headers: auth }).then((response) =>
   response.json(),
 );
-const target = feed.items?.find((post) => !post.likedByMe && post.media?.[0]?.posterUrl);
+const target = feed.items?.find(
+  (post) => post.id !== videoPost?.id && !post.likedByMe && post.media?.[0]?.posterUrl,
+);
 
 const firstPage = await fetch(`${API}/v1/feed?limit=20`).then((response) => response.json());
 const secondPage = firstPage.nextCursor
@@ -94,16 +167,76 @@ try {
         }),
       total,
     );
-  const raf = measureRaf(180);
+
+  let p95 = 0;
+  let gaps = [];
+  if (videoPost) {
+    const videoCard = page.locator(`[data-post-id="${videoPost.id}"]`);
+    await videoCard.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await page
+      .waitForFunction(
+        (id) => {
+          const shell = document.querySelector(`[data-post-id="${id}"] .video-shell`);
+          return shell?.getAttribute("data-playing") === "true";
+        },
+        videoPost.id,
+        { timeout: 30_000 },
+      )
+      .catch(() => undefined);
+    const inView = await page.evaluate((id) => {
+      const card = document.querySelector(`[data-post-id="${id}"]`);
+      const shell = card?.querySelector(".video-shell");
+      const video = card?.querySelector("video");
+      return {
+        playing: document.querySelectorAll('[data-playing="true"]').length,
+        paused: video?.paused ?? true,
+        currentTime: video?.currentTime ?? 0,
+        shell: shell?.getAttribute("data-playing"),
+      };
+    }, videoPost.id);
+    check(
+      "feed: exactly one video plays in the viewport",
+      inView.playing === 1 &&
+        inView.shell === "true" &&
+        inView.paused === false &&
+        inView.currentTime > 0,
+      `${inView.playing} playing, paused=${inView.paused}, t=${inView.currentTime.toFixed(2)}s`,
+    );
+
+    gaps = await measureRaf(180);
+    const sorted = gaps.slice().sort((a, b) => a - b);
+    p95 = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
+    const stillPlaying = await page.locator('[data-playing="true"]').count();
+    check(
+      "feed: p95 RAF gap stays under 20 ms with video playing",
+      p95 < 20 && stillPlaying === 1,
+      `${p95.toFixed(1)} ms over ${gaps.length} frames, ${stillPlaying} playing`,
+    );
+  }
 
   for (let step = 0; step < 8; step += 1) {
     await page.mouse.wheel(0, 300);
     await page.waitForTimeout(90);
   }
 
-  const gaps = await raf;
-  const sorted = gaps.slice().sort((a, b) => a - b);
-  const p95 = sorted[Math.max(0, Math.ceil(sorted.length * 0.95) - 1)] ?? 0;
+  await page
+    .waitForFunction(
+      () => document.querySelectorAll('[data-playing="true"]').length === 0,
+      undefined,
+      {
+        timeout: 10_000,
+      },
+    )
+    .catch(() => undefined);
+  const away = await page.evaluate(() => ({
+    playing: document.querySelectorAll('[data-playing="true"]').length,
+    paused: [...document.querySelectorAll("video")].every((video) => video.paused),
+  }));
+  check(
+    "feed: zero videos play outside the viewport",
+    away.playing === 0 && away.paused,
+    `${away.playing} playing, all paused=${away.paused}`,
+  );
 
   await page
     .waitForFunction(() => document.querySelectorAll("article.post").length > 20, undefined, {
@@ -116,10 +249,6 @@ try {
     afterScroll > 20,
     `${ssrCount} SSR / ${initial} hydrated -> ${afterScroll} client posts`,
   );
-  check("feed: p95 RAF gap stays interactive", p95 < 120, `${p95.toFixed(1)} ms`);
-
-  const playing = await page.locator('[data-playing="true"]').count();
-  check("feed: at most one video plays", playing <= 1, `${playing} playing`);
   check(
     "feed: no console errors",
     consoleErrors.length === 0,
@@ -153,7 +282,7 @@ try {
     const burstP95 = burstSorted[Math.max(0, Math.ceil(burstSorted.length * 0.95) - 1)] ?? 0;
     check(
       "feed: like burst holds the frame budget",
-      burstP95 < 40,
+      burstP95 < 20,
       `p95 ${burstP95.toFixed(1)} ms`,
     );
   }
@@ -165,6 +294,11 @@ try {
   await browser.close();
   if (likedByTest && target) {
     await fetch(`${API}/v1/posts/${target.id}/like`, { method: "DELETE", headers: auth }).catch(
+      () => undefined,
+    );
+  }
+  if (videoPost) {
+    await fetch(`${API}/v1/posts/${videoPost.id}`, { method: "DELETE", headers: auth }).catch(
       () => undefined,
     );
   }

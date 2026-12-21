@@ -1,11 +1,23 @@
 import type { Metadata, Viewport } from "next";
 import "@lume/design-tokens/css";
 import "@lume/ui/styles.css";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Lume — light, kept", template: "%s · Lume" },
   description: "A calm place to share photographs and short films. Built for the open web.",
+  applicationName: "Lume",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Lume", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -26,7 +38,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <PwaRegister />
+        <OfflineBanner />
+        {children}
+      </body>
     </html>
   );
 }
