@@ -27,11 +27,11 @@ class InpProbeGatherer extends Gatherer {
               for (const entry of list.getEntries()) {
                 globalThis.__lumeInpDurations.push(entry.duration);
               }
-            }).observe({ type: "event", buffered: true, durationThreshold: 16 });
+            }).observe({ type: "event", buffered: true, durationThreshold: 0 });
           } catch (error) {
             globalThis.__lumeInpError = String(error);
           }
-          // Links would navigate away mid-probe. Keep the page alive; buttons are untouched.
+          // Links and forms would navigate away mid-probe. Keep the page alive.
           document.addEventListener(
             "click",
             (event) => {
@@ -41,6 +41,7 @@ class InpProbeGatherer extends Gatherer {
             },
             true,
           );
+          document.addEventListener("submit", (event) => event.preventDefault(), true);
         },
         { args: [] },
       );
@@ -54,7 +55,7 @@ class InpProbeGatherer extends Gatherer {
     try {
       const target = await driver.executionContext.evaluate(
         () => {
-          const selectors = ["[data-theme-toggle]", "button", "[role=button]", "a"];
+          const selectors = ["[data-theme-toggle]", "button", "[role=button]", "a[href]"];
           for (const selector of selectors) {
             const element = document.querySelector(selector);
             if (!element) continue;
@@ -76,16 +77,23 @@ class InpProbeGatherer extends Gatherer {
         return this.probe;
       }
 
-      for (const type of ["mousePressed", "mouseReleased"]) {
-        await driver.defaultSession.sendCommand("Input.dispatchMouseEvent", {
-          type,
-          x: target.x,
-          y: target.y,
-          button: "left",
-          buttons: type === "mousePressed" ? 1 : 0,
-          clickCount: 1,
-        });
-      }
+      await driver.defaultSession.sendCommand("Input.dispatchMouseEvent", {
+        type: "mousePressed",
+        x: target.x,
+        y: target.y,
+        button: "left",
+        buttons: 1,
+        clickCount: 1,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      await driver.defaultSession.sendCommand("Input.dispatchMouseEvent", {
+        type: "mouseReleased",
+        x: target.x,
+        y: target.y,
+        button: "left",
+        buttons: 0,
+        clickCount: 1,
+      });
       await new Promise((resolve) => setTimeout(resolve, 300));
 
       const result = await driver.executionContext.evaluate(
